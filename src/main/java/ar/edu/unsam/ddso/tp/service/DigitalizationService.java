@@ -2,12 +2,14 @@ package ar.edu.unsam.ddso.tp.service;
 
 import ar.edu.unsam.ddso.tp.dto.DigitalizationCreateRequestDTO;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationResponseDTO;
+import ar.edu.unsam.ddso.tp.dto.DigitalizationTagRequestDTO;
 import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.Digitalization;
 import ar.edu.unsam.ddso.tp.model.Piece;
 import ar.edu.unsam.ddso.tp.model.Tag;
 import ar.edu.unsam.ddso.tp.repository.DigitalizationRepository;
 import ar.edu.unsam.ddso.tp.repository.PieceRepository;
+import ar.edu.unsam.ddso.tp.repository.TagRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,11 +19,15 @@ public class DigitalizationService {
 
     private final PieceRepository pieceRepository;
     private final DigitalizationRepository digitalizationRepository;
+    private final TagRepository tagRepository;
 
     public DigitalizationService(
-            PieceRepository pieceRepository, DigitalizationRepository digitalizationRepository) {
+            PieceRepository pieceRepository,
+            DigitalizationRepository digitalizationRepository,
+            TagRepository tagRepository) {
         this.pieceRepository = pieceRepository;
         this.digitalizationRepository = digitalizationRepository;
+        this.tagRepository = tagRepository;
     }
 
     // ---------- Operaciones ----------
@@ -42,7 +48,37 @@ public class DigitalizationService {
         return toResponse(digitalizationRepository.save(digitalization));
     }
 
+    /**
+     * Catalogs a digitalization with an existing tag. A missing digitalization or tag is a 404, and
+     * so is a request without tag id. Whether the tag is already there is decided by the entity.
+     */
+    @Transactional
+    public DigitalizationResponseDTO tagWith(
+            Long digitalizationId, DigitalizationTagRequestDTO request) {
+        Digitalization digitalization =
+                digitalizationRepository
+                        .findById(digitalizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Digitalization not found: " + digitalizationId));
+        Tag tag = findTag(request.tagId());
+        digitalization.tagWith(tag);
+        return toResponse(digitalizationRepository.save(digitalization));
+    }
+
     // ---------- Privados ----------
+
+    private Tag findTag(Long tagId) {
+        // findById(null) ends in a 500 (NullPointerException or InvalidDataAccessApiUsageException,
+        // depending on the profile), so a missing tag id is answered as a tag that is not found.
+        if (tagId == null) {
+            throw new ResourceNotFoundException("Tag not found: null");
+        }
+        return tagRepository
+                .findById(tagId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tag not found: " + tagId));
+    }
 
     private DigitalizationResponseDTO toResponse(Digitalization digitalization) {
         List<String> tagNames =
