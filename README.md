@@ -20,6 +20,20 @@ src/test/java/ar/edu/unsam/ddso/tp/
 └── TpApplicationTests.java       # smoke test (contextLoads)
 ```
 
+## Requisito: JDK 21 en el toolchain
+
+El `pom.xml` usa `maven-toolchains-plugin` y pide un JDK 21. Sin `~/.m2/toolchains.xml` (en Windows, `C:\Users\<usuario>\.m2\toolchains.xml`) Maven falla con «No toolchain found». Instalá un JDK 21 (por ejemplo Temurin) y creá el archivo apuntando a su carpeta:
+
+```xml
+<toolchains>
+  <toolchain>
+    <type>jdk</type>
+    <provides><version>21</version></provides>
+    <configuration><jdkHome>/ruta/al/jdk-21</jdkHome></configuration>
+  </toolchain>
+</toolchains>
+```
+
 ## Cómo correr los tests
 
 ```bash
