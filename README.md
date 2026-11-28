@@ -20,6 +20,20 @@ src/test/java/ar/edu/unsam/ddso/tp/
 └── TpApplicationTests.java       # smoke test (contextLoads)
 ```
 
+## Requisito: JDK 21 en el toolchain
+
+El `pom.xml` usa `maven-toolchains-plugin` y pide un JDK 21. Sin `~/.m2/toolchains.xml` (en Windows, `C:\Users\<usuario>\.m2\toolchains.xml`) Maven falla con «No toolchain found». Instalá un JDK 21 (por ejemplo Temurin) y creá el archivo apuntando a su carpeta:
+
+```xml
+<toolchains>
+  <toolchain>
+    <type>jdk</type>
+    <provides><version>21</version></provides>
+    <configuration><jdkHome>/ruta/al/jdk-21</jdkHome></configuration>
+  </toolchain>
+</toolchains>
+```
+
 ## Cómo correr los tests
 
 ```bash
@@ -44,3 +58,9 @@ export TELEGRAM_BOT_TOKEN="pegá-acá-el-token"
 ```
 
 Comandos mínimos: `/buscar texto`, `/tag nombre`, y el botón «ver más» para la página siguiente. El bot usa long polling en local.
+
+- Si `TELEGRAM_BOT_TOKEN` no está definida, la app arranca igual pero el bot queda apagado (no llama a Telegram). Así corren `./mvnw test` y el smoke test.
+- En Windows (PowerShell): `$env:TELEGRAM_BOT_TOKEN = "pegá-acá-el-token"` y después `.\mvnw.cmd spring-boot:run`.
+- `/buscar texto` busca por nombre; `/tag foto, familia` busca piezas con todos esos tags.
+- El chat muestra los resultados de a 10. «Ver más» no guarda estado: el botón lleva la búsqueda y la página siguiente.
+- Apagar la app puede tardar hasta ~35 s si hay un pedido de long polling en curso.
