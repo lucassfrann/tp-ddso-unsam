@@ -5,13 +5,17 @@ import static org.mockito.Mockito.*;
 
 import ar.edu.unsam.ddso.tp.dto.DigitalizationCreateRequestDTO;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationResponseDTO;
+import ar.edu.unsam.ddso.tp.dto.DigitalizationTagRequestDTO;
 import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.Digitalization;
 import ar.edu.unsam.ddso.tp.model.Piece;
+import ar.edu.unsam.ddso.tp.model.Tag;
 import ar.edu.unsam.ddso.tp.model.exceptions.DigitalizationDescriptionRequiredException;
 import ar.edu.unsam.ddso.tp.model.exceptions.InvalidDigitalizationUrlException;
 import ar.edu.unsam.ddso.tp.repository.DigitalizationRepository;
 import ar.edu.unsam.ddso.tp.repository.PieceRepository;
+import ar.edu.unsam.ddso.tp.repository.TagRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +28,7 @@ class DigitalizationServiceTest {
 
     @Mock private PieceRepository pieceRepository;
     @Mock private DigitalizationRepository digitalizationRepository;
+    @Mock private TagRepository tagRepository;
 
     private DigitalizationService digitalizationService;
     private Piece piece;
@@ -31,7 +36,7 @@ class DigitalizationServiceTest {
     @BeforeEach
     void setUp() {
         digitalizationService =
-                new DigitalizationService(pieceRepository, digitalizationRepository);
+                new DigitalizationService(pieceRepository, digitalizationRepository, tagRepository);
         piece = Piece.create("Letter", "Handwritten letter");
         piece.setId(1L);
     }
@@ -104,5 +109,130 @@ class DigitalizationServiceTest {
                 () -> digitalizationService.create(1L, request));
         verify(digitalizationRepository, never()).save(any());
         assertTrue(piece.getDigitalizations().isEmpty());
+    }
+
+    // ---------- tagWith ----------
+
+    @Test
+    void tagsADigitalizationWithAnExistingTag() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(5L)).thenReturn(Optional.of(savedTag(5L, "photo")));
+        when(digitalizationRepository.save(digitalization)).thenReturn(digitalization);
+
+        // When
+        DigitalizationResponseDTO response =
+                digitalizationService.tagWith(10L, new DigitalizationTagRequestDTO(5L));
+
+        // Then
+        assertEquals(10L, response.id());
+        assertEquals(List.of("photo"), response.tags());
+        verify(digitalizationRepository).save(digitalization);
+    }
+
+    @Test
+    void tagWithTheSameTagTwiceDoesNotDuplicateIt() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(5L)).thenReturn(Optional.of(savedTag(5L, "photo")));
+        when(digitalizationRepository.save(digitalization)).thenReturn(digitalization);
+        DigitalizationTagRequestDTO request = new DigitalizationTagRequestDTO(5L);
+
+        // When
+        digitalizationService.tagWith(10L, request);
+        DigitalizationResponseDTO response = digitalizationService.tagWith(10L, request);
+
+        // Then
+        assertEquals(List.of("photo"), response.tags());
+        verify(digitalizationRepository, times(2)).save(digitalization);
+    }
+
+    @Test
+    void canTagTheSameDigitalizationWithTwoDifferentTags() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(5L)).thenReturn(Optional.of(savedTag(5L, "photo")));
+        when(tagRepository.findById(6L)).thenReturn(Optional.of(savedTag(6L, "family")));
+        when(digitalizationRepository.save(digitalization)).thenReturn(digitalization);
+
+        // When
+        digitalizationService.tagWith(10L, new DigitalizationTagRequestDTO(5L));
+        DigitalizationResponseDTO response =
+                digitalizationService.tagWith(10L, new DigitalizationTagRequestDTO(6L));
+
+        // Then
+        assertEquals(List.of("family", "photo"), response.tags());
+    }
+
+    @Test
+    void failsOnTheDigitalizationWhenNeitherTheDigitalizationNorTheTagExist() {
+        // Given
+        when(digitalizationRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // When
+        ResourceNotFoundException error =
+                assertThrows(
+                        ResourceNotFoundException.class,
+                        () ->
+                                digitalizationService.tagWith(
+                                        99L, new DigitalizationTagRequestDTO(77L)));
+
+        // Then
+        assertEquals("Digitalization not found: 99", error.getMessage());
+        verify(tagRepository, never()).findById(any());
+        verify(digitalizationRepository, never()).save(any());
+    }
+
+    @Test
+    void failsWithNotFoundWhenTheTagDoesNotExist() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(77L)).thenReturn(Optional.empty());
+
+        // When / Then
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> digitalizationService.tagWith(10L, new DigitalizationTagRequestDTO(77L)));
+        verify(digitalizationRepository, never()).save(any());
+        assertTrue(digitalization.getTags().isEmpty());
+    }
+
+    @Test
+    void aMissingTagIdIsATagNotFoundAndTheRepositoryIsNotAsked() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+
+        // When
+        ResourceNotFoundException error =
+                assertThrows(
+                        ResourceNotFoundException.class,
+                        () ->
+                                digitalizationService.tagWith(
+                                        10L, new DigitalizationTagRequestDTO(null)));
+
+        // Then
+        assertEquals("Tag not found: null", error.getMessage());
+        verify(tagRepository, never()).findById(any());
+        verify(digitalizationRepository, never()).save(any());
+    }
+
+    // ---------- Fixtures ----------
+
+    private Digitalization savedDigitalization(Long id) {
+        Digitalization digitalization =
+                piece.addDigitalization("https://archive.org/scan-1.png", "Front scan");
+        digitalization.setId(id);
+        return digitalization;
+    }
+
+    private Tag savedTag(Long id, String name) {
+        Tag tag = Tag.create(name, false);
+        tag.setId(id);
+        return tag;
     }
 }

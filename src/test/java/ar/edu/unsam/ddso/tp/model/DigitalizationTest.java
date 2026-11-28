@@ -105,4 +105,97 @@ class DigitalizationTest {
                 InvalidDigitalizationUrlException.class,
                 () -> piece.addDigitalization(url, "desc"));
     }
+
+    @Test
+    void tagWithAddsTheTagToTheDigitalization() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        Tag photo = savedTag(1L, "photo");
+
+        // When
+        digitalization.tagWith(photo);
+
+        // Then
+        assertEquals(1, digitalization.getTags().size());
+        assertTrue(digitalization.getTags().contains(photo));
+    }
+
+    @Test
+    void tagWithDoesNotAddTheSameTagTwice() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        Tag photo = savedTag(1L, "photo");
+
+        // When
+        digitalization.tagWith(photo);
+        digitalization.tagWith(photo);
+
+        // Then
+        assertEquals(1, digitalization.getTags().size());
+    }
+
+    @Test
+    void tagWithDoesNotDuplicateADifferentObjectWithTheSameId() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+
+        // When
+        digitalization.tagWith(savedTag(1L, "photo"));
+        digitalization.tagWith(savedTag(1L, "photo"));
+
+        // Then
+        assertEquals(1, digitalization.getTags().size());
+    }
+
+    @Test
+    void digitalizationCanHaveSeveralTags() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+
+        // When
+        digitalization.tagWith(savedTag(1L, "photo"));
+        digitalization.tagWith(savedTag(2L, "family"));
+
+        // Then
+        assertEquals(2, digitalization.getTags().size());
+    }
+
+    @Test
+    void tagsThatHaveNoIdYetAreNotTakenForTheSameTag() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+
+        // When
+        digitalization.tagWith(Tag.create("photo", false));
+        digitalization.tagWith(Tag.create("family", false));
+
+        // Then
+        assertEquals(2, digitalization.getTags().size());
+    }
+
+    @Test
+    void tagsCannotBeAddedFromOutsideTheEntity() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+
+        // When / Then
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> digitalization.getTags().add(savedTag(1L, "photo")));
+    }
+
+    @Test
+    void tagWithRejectsANullTag() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+
+        // When / Then
+        assertThrows(NullPointerException.class, () -> digitalization.tagWith(null));
+    }
+
+    private Tag savedTag(Long id, String name) {
+        Tag tag = Tag.create(name, false);
+        tag.setId(id);
+        return tag;
+    }
 }
