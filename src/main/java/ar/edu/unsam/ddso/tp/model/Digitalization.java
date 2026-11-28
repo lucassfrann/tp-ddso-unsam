@@ -15,7 +15,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -53,6 +55,14 @@ public class Digitalization {
     private Set<Tag> tags = new HashSet<>();
 
     /**
+     * Read-only view of the tags: they are added only through tagWith. Written by hand because
+     * Lombok would expose the mutable set. Hibernate reads the field, so this does not affect it.
+     */
+    public Set<Tag> getTags() {
+        return Collections.unmodifiableSet(tags);
+    }
+
+    /**
      * Creates a digitalization of the given piece, with no tags. The URL must be a valid http or
      * https URL and the description is required.
      */
@@ -68,6 +78,23 @@ public class Digitalization {
         digitalization.url = url.trim();
         digitalization.description = description;
         return digitalization;
+    }
+
+    /**
+     * Catalogs this digitalization with a tag. A tag that is already there is not added again. Two
+     * tags are the same when they are the same object or when both have an id and it is the same
+     * (Tag does not define equals, and two objects can stand for the same saved tag).
+     */
+    public void tagWith(Tag tag) {
+        Objects.requireNonNull(tag);
+        boolean alreadyTagged = tags.stream().anyMatch(existing -> isSameTag(existing, tag));
+        if (!alreadyTagged) {
+            tags.add(tag);
+        }
+    }
+
+    private static boolean isSameTag(Tag first, Tag second) {
+        return first == second || (first.getId() != null && first.getId().equals(second.getId()));
     }
 
     private static boolean isValidUrl(String url) {

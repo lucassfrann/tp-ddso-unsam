@@ -293,8 +293,7 @@ class SearchServiceFilterTest {
     }
 
     private void tagWith(Digitalization digitalization, String name) {
-        // TODO US-04: usar Digitalization.tagWith
-        digitalization.getTags().add(Tag.create(name, false));
+        digitalization.tagWith(Tag.create(name, false));
     }
 
     private SearchRequestDTO byName(String name) {
