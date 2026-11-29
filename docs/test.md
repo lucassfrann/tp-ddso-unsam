@@ -1,0 +1,163 @@
+# Cómo probar la aplicación
+
+Guía de pruebas manuales del camino feliz y de los errores principales. Los endpoints están en [api.md](api.md). Todas las salidas de abajo son las reales de la aplicación.
+
+## 0. Levantar la app
+
+Requiere JDK 21 (ver el README para el toolchain de Maven).
+
+```bash
+./mvnw spring-boot:run
+```
+
+Queda en `http://localhost:8080`, perfil `local`, con H2 en memoria: **cada arranque empieza vacío**, por eso los ids de esta guía son 1, 2, etc. Si el puerto está ocupado, agregá `-Dspring-boot.run.arguments=--server.port=8081` y cambiá la URL.
+
+Sin `TELEGRAM_BOT_TOKEN` la app arranca igual; el bot queda apagado (ver sección 3).
+
+## 1. Camino feliz: crear tag → pieza → digitalización → asignar tag → buscar
+
+**1.1. Crear un tag** (el conjunto de tags se administra por API; una digitalización solo puede usar tags que ya existen).
+
+```bash
+curl -i -X POST http://localhost:8080/tags \
+  -H "Content-Type: application/json" \
+  -d '{"name":"photo"}'
+```
+
+`201 Created`
+
+```json
+{"id":1,"name":"photo"}
+```
+
+**1.2. Crear una pieza.** La fecha de carga (`loadDate`) la pone el sistema.
+
+```bash
+curl -i -X POST http://localhost:8080/pieces \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Family photo","description":"Black and white"}'
+```
+
+`201 Created`
+
+```json
+{"id":1,"name":"Family photo","description":"Black and white","loadDate":"2026-11-28"}
+```
+
+(`loadDate` es la fecha de hoy.)
+
+**1.3. Agregar una digitalización a la pieza.**
+
+```bash
+curl -i -X POST http://localhost:8080/pieces/1/digitalizations \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com/a.jpg","description":"Front side"}'
+```
+
+`201 Created`
+
+```json
+{"id":1,"pieceId":1,"url":"https://example.com/a.jpg","description":"Front side","tags":[]}
+```
+
+**1.4. Asignar el tag a la digitalización.**
+
+```bash
+curl -i -X POST http://localhost:8080/digitalizations/1/tags \
+  -H "Content-Type: application/json" \
+  -d '{"tagId":1}'
+```
+
+`200 OK`
+
+```json
+{"id":1,"pieceId":1,"url":"https://example.com/a.jpg","description":"Front side","tags":["photo"]}
+```
+
+Repetir el mismo pedido devuelve `200` con el mismo resultado: el tag no se duplica.
+
+**1.5. Buscar.**
+
+```bash
+# por tag
+curl -i "http://localhost:8080/pieces/search?tags=photo"
+# por nombre (contiene, sin distinguir mayúsculas)
+curl -i "http://localhost:8080/pieces/search?name=family"
+# por descripción (de la pieza o de alguna de sus digitalizaciones)
+curl -i "http://localhost:8080/pieces/search?description=front"
+```
+
+Las tres devuelven `200 OK` con la pieza:
+
+```json
+[{"id":1,"name":"Family photo","description":"Black and white","loadDate":"2026-11-28"}]
+```
+
+Otros filtros: `from` y `to` (formato `AAAA-MM-DD`, sobre la fecha de carga), varios tags separados por coma (`tags=photo,family`: la pieza tiene que tener todos), `page` (desde 0, por defecto 0) y `size` (por defecto 20, máximo 50). Una búsqueda sin coincidencias devuelve `200` con `[]`.
+
+## 2. Errores
+
+| Qué probamos | Pedido | Resultado |
+|---|---|---|
+| Borrar un tag **en uso** | `curl -i -X DELETE http://localhost:8080/tags/1` | `409` `{"error":"The tag is in use and cannot be deleted"}` |
+| Nombre de tag repetido (sin distinguir mayúsculas) | `POST /tags` con `{"name":"PHOTO"}` | `409` `{"error":"A tag named 'PHOTO' already exists"}` |
+| Pieza sin nombre | `POST /pieces` con `{"name":" "}` | `400` `{"error":"The piece name is required"}` |
+| URL inválida | `POST /pieces/1/digitalizations` con `{"url":"ftp://x","description":"x"}` | `400` `{"error":"The digitalization URL must be a valid http or https URL"}` |
+| Digitalización sin descripción | `POST /pieces/1/digitalizations` con `{"url":"https://example.com/b.jpg"}` | `400` `{"error":"The digitalization description is required"}` |
+| Pieza inexistente | `POST /pieces/99/digitalizations` | `404` `{"error":"Piece not found: 99"}` |
+| Tag inexistente al asignar | `POST /digitalizations/1/tags` con `{"tagId":99}` | `404` `{"error":"Tag not found: 99"}` |
+| Rango de fechas invertido | `GET /pieces/search?from=2030-01-01&to=2020-01-01` | `400` `{"error":"The search date range is invalid: 'from' must not be after 'to'"}` |
+| Tamaño de página fuera de rango | `GET /pieces/search?size=100` | `400` `{"error":"The page must be >= 0 and the size must be between 1 and 50"}` |
+
+**Renombrar y borrar un tag que no está en uso:**
+
+```bash
+curl -i -X POST http://localhost:8080/tags -H "Content-Type: application/json" -d '{"name":"temp"}'
+# 201 {"id":2,"name":"temp"}
+curl -i -X PUT http://localhost:8080/tags/2 -H "Content-Type: application/json" -d '{"name":"temporal"}'
+# 200 {"id":2,"name":"temporal"}
+curl -i -X DELETE http://localhost:8080/tags/2
+# 204 (sin cuerpo)
+curl -i http://localhost:8080/tags
+# 200 [{"id":1,"name":"photo"}]
+```
+
+## 3. Bot de Telegram
+
+El bot es la cara del consultante: busca con el mismo `SearchService` que la API.
+
+**Preparación** (una sola vez):
+
+1. En Telegram, hablá con [@BotFather](https://t.me/BotFather), creá un bot con `/newbot` y copiá el token.
+2. Exportá el token como variable de entorno. **No lo escribas en ningún archivo del repo.**
+
+```bash
+export TELEGRAM_BOT_TOKEN="<el token que te dio BotFather>"
+./mvnw spring-boot:run
+```
+
+Con el bot andando no se loguea `Telegram bot disabled`. Cargá primero los datos del camino feliz (sección 1) así hay algo para buscar.
+
+**Probar en el chat con el bot:**
+
+| Escribís | Esperado |
+|---|---|
+| `/start` o `/help` | Ayuda con los comandos. |
+| `/buscar family` | `Resultados (página 1):` y la pieza `#1 · Family photo`, su descripción y `Cargada: <fecha>`. |
+| `/tag photo` | La misma pieza (tiene una digitalización con el tag `photo`). |
+| `/tag photo, family` | Sin resultados: la pieza tiene `photo` pero no `family`. Responde `No hay resultados.` |
+| `/buscar nada` | `No hay resultados.` |
+| `hola` | `No entendí.` y la ayuda. |
+
+**Probar «Ver más»:** se muestran 10 resultados por página y el botón aparece solo si la página vino llena. Cargá 11 piezas y buscá algo que todas tengan:
+
+```bash
+for i in $(seq 1 11); do
+  curl -s -X POST http://localhost:8080/pieces -H "Content-Type: application/json" \
+    -d "{\"name\":\"Carta $i\",\"description\":\"Carta de prueba\"}" > /dev/null
+done
+```
+
+En el chat, `/buscar carta` muestra 10 piezas y el botón **Ver más**; al tocarlo llega la página 2 con la pieza restante.
+
+Para apagar el bot, cortá la app y no exportes el token.
