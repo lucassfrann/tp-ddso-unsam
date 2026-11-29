@@ -1,0 +1,106 @@
+# Arquitectura
+
+Monolito Spring Boot (Java 21, una sola base H2) organizado en las **cuatro capas de Fowler** vistas en la materia: Presentación → Service → Dominio → Fuente de datos. Cada capa depende solo de las de abajo; el Service usa el Dominio y los Repositorios. Paquete raíz: `ar.edu.unsam.ddso.tp`.
+
+```mermaid
+flowchart TB
+    cliente(["Cliente HTTP (curl, Postman)"])
+    tg(["Telegram (Vista prestada)"])
+
+    subgraph PRES["Presentación (controller, controller.telegram, GlobalExceptionHandler)"]
+        direction LR
+        PC[PieceController]
+        DC[DigitalizationController]
+        TC[TagController]
+        SC[SearchController]
+        GEH["GlobalExceptionHandler"]
+        TPO["TelegramPoller"]
+        TCL["TelegramClient"]
+        TH["TelegramSearchHandler"]
+    end
+
+    subgraph SERV["Service (service) + DTOs (dto)"]
+        direction LR
+        PS[PieceService]
+        DS[DigitalizationService]
+        TS[TagService]
+        SS[SearchService]
+    end
+
+    subgraph DOM["Dominio (model, model.exceptions)"]
+        direction LR
+        P[Piece]
+        D[Digitalization]
+        T[Tag]
+        CR[PieceSearchCriteria]
+    end
+
+    subgraph DATOS["Fuente de datos (repository)"]
+        direction LR
+        PR["PieceRepository"]
+        DR["DigitalizationRepository"]
+        TR["TagRepository"]
+    end
+
+    BD[("H2 en memoria")]
+
+    cliente --> PC & DC & TC & SC
+    tg <--> TCL
+    TPO --> TCL
+    TPO --> TH
+    PC --> PS
+    DC --> DS
+    TC --> TS
+    SC --> SS
+    TH --> SS
+    PS --> P
+    DS --> D
+    DS --> T
+    TS --> T
+    SS --> CR
+    PS --> PR
+    DS --> PR & DR & TR
+    TS --> TR
+    SS --> PR
+    PR & DR & TR --> BD
+```
+
+Los controllers y el handler del bot **solo reciben y devuelven DTOs**: el Service traduce DTO ↔ dominio. Las entidades no salen de la capa de Service.
+
+## Qué hay en cada capa
+
+| Capa | Clases | Responsabilidad |
+|---|---|---|
+| Presentación | `PieceController`, `DigitalizationController`, `TagController`, `SearchController` | Recibir HTTP, devolver el código de estado, delegar en el Service. Sin lógica de negocio. |
+| Presentación (bot) | `TelegramPoller`, `TelegramClient`, `TelegramSearchHandler`, `TelegramReply`, `TelegramConfig` | Es la «cara» del consultante, igual que un controller. `TelegramPoller` pregunta a Telegram por mensajes nuevos (long polling), `TelegramSearchHandler` convierte el comando en un `SearchRequestDTO` y formatea la respuesta, `TelegramClient` habla con la API de Telegram. |
+| Presentación (errores) | `GlobalExceptionHandler` | Traduce excepciones a HTTP: `DomainException` 400, `TagInUseException` y `TagNameAlreadyExistsException` 409, `ResourceNotFoundException` 404. Cuerpo `{"error": "..."}`. |
+| Service | `PieceService`, `DigitalizationService`, `TagService`, `SearchService` | Orquestar un caso de uso: buscar en el Repository, llamar a la entidad, guardar, armar el DTO. Responde 404 cuando algo no existe. |
+| Dominio | `Piece`, `Digitalization`, `Tag`, `PieceSearchCriteria` y las excepciones de `model.exceptions` | Reglas de negocio. Ver [dominio.md](dominio.md). |
+| Fuente de datos | `PieceRepository`, `DigitalizationRepository`, `TagRepository` | Persistir y consultar. La búsqueda de piezas (filtros, sin duplicados, paginación) se resuelve en la base en la implementación JPA (`PieceRepositoryJpa`). `PieceRepositoryEnMemoria` filtra en memoria. |
+
+## Repositorios: interfaz + dos implementaciones
+
+Cada repositorio es una **interfaz** del dominio con dos implementaciones, elegidas por perfil de Spring:
+
+| Implementación | Perfil | Para qué |
+|---|---|---|
+| `*RepositoryJpa` (Spring Data JPA) | `local`, `prod` | La app real, con H2. |
+| `*RepositoryEnMemoria` | `test` | Tests unitarios sin base. |
+
+Los Service dependen de la interfaz, nunca de JPA. El perfil por defecto es `local` (`spring.profiles.active=local`).
+
+## Bot de Telegram
+
+- El bot usa **long polling**: la app le pregunta a Telegram, así que alcanza con correrla local, sin URL pública.
+- `TelegramPoller` solo existe en `local` y `prod`, y solo trabaja si está definida la variable de entorno `TELEGRAM_BOT_TOKEN`. Sin token, la app arranca igual y el bot queda apagado (loguea una vez `Telegram bot disabled`).
+- El handler no guarda estado por chat: el botón «Ver más» lleva la búsqueda entera en su `callback_data`.
+- Busca con el mismo `SearchService` que la API REST, así que ambos entran por el mismo camino.
+
+## Decisiones
+
+- **Monolito con H2** en local: lo pide la consigna.
+- **Sin autenticación**: la consigna no la pide.
+- **Sin modelo anémico**: el comportamiento está en las entidades.
+- **Tests de Service con Mockito, sin Spring.**
+
+Más contexto y preguntas abiertas en [`ARCHITECTURE.md`](../ARCHITECTURE.md).

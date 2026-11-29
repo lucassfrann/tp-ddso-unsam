@@ -1,6 +1,6 @@
 # Backlog.md
 
-Historias del TP Archivo Digital (decisiones del 23/11/2026, con correcciones de revisión). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: a definir.
+Historias del TP Archivo Digital (decisiones del 23/11/2026, con correcciones de revisión). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: Los Clauditos.
 
 Issues: https://github.com/lucassfrann/tp-ddso-unsam/issues
 
@@ -114,7 +114,7 @@ Como consultante, quiero buscar en un bot de Telegram y ver los resultados en el
 ### T-02 — README, `/docs/` y recorrida feliz
 **Área:** Docs.
 
-- README: nombre del grupo (a definir), integrantes, cómo levantar la app / tests, y el ejemplo de `TELEGRAM_BOT_TOKEN`.
+- README: nombre del grupo (Los Clauditos), integrantes, cómo levantar la app / tests, y el ejemplo de `TELEGRAM_BOT_TOKEN`.
 - `/docs/`: diagramas de dominio, arquitectura y base; secuencias con capa (búsqueda por el bot y borrar tag en uso); `api.md`; `test.md`.
 - Recorrida feliz: crear un tag, crear una pieza, crear una digitalización, catalogarla y buscarla (API y bot).
 

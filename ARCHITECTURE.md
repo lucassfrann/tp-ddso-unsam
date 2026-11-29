@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 
 Documento transversal del TP Archivo Digital. Complementa a `AGENTS.md`.
-Decisiones del grupo (23/11/2026, con correcciones de revisión). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: a definir.
+Decisiones del grupo (23/11/2026, con correcciones de revisión). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: Los Clauditos.
 
 ## 1. Descripción general
 
@@ -60,7 +60,7 @@ classDiagram
     class Piece {
         id
         name
-        date
+        loadDate
         description
         addDigitalization(url, descripcion)
     }
@@ -84,7 +84,7 @@ Comportamiento en las entidades (no en el Service): `piece.addDigitalization(url
 
 Si hace falta un dato de la base (¿está en uso? ¿el nombre ya existe?), el Service **pregunta al Repository y se lo pasa a la entidad**. «Pieza o tag inexistente» no es regla de dominio: el Service responde **404**.
 
-`Piece.date` es la fecha de carga. Decisión tomada para implementar. Nota para el foro: ¿La fecha de la pieza es la de carga o la del material físico?
+`Piece.loadDate` es la fecha de carga. Decisión tomada para implementar. Nota para el foro: ¿La fecha de la pieza es la de carga o la del material físico?
 
 ## 6. Base de datos
 
@@ -93,7 +93,7 @@ erDiagram
     PIECE ||--o{ DIGITALIZATION : tiene
     DIGITALIZATION ||--o{ DIGITALIZATION_TAG : tiene
     TAG ||--o{ DIGITALIZATION_TAG : aparece_en
-    PIECE { long id PK string name date date string description }
+    PIECE { long id PK string name date loadDate string description }
     DIGITALIZATION { long id PK long piece_id FK string url string description }
     TAG { long id PK string name UK }
     DIGITALIZATION_TAG { long digitalization_id FK long tag_id FK }
@@ -117,7 +117,7 @@ sequenceDiagram
     Consultante->>Telegram: /buscar texto o /tag nombre
     Telegram->>Handler: update (long polling)
     Handler->>Service: SearchRequestDTO
-    Note right of Handler: solo DTOs; no habla con el Repository
+    Note right of Handler: solo DTOs, no habla con el Repository
     Service->>Repo: filtro + DISTINCT + página
     Repo->>DB: SQL / JPA
     DB-->>Repo: filas
@@ -177,7 +177,6 @@ La recorrida feliz de `test.md`: crear un tag, crear una pieza, crear una digita
 
 ## 9. Preguntas abiertas
 
-- Nombre del grupo (va en el README).
 - Quién toma cada rol A/B/C/D (ver `Backlog.md`). Si el rol D queda cargado, el Handler puede pasarse a otra persona.
 
 ## 10. Referencias
