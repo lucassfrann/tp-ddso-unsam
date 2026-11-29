@@ -1,13 +1,13 @@
 # Arquitectura
 
-Monolito Spring Boot (Java 21, una sola base H2) organizado en las **cuatro capas de Fowler** vistas en la materia: Presentación → Service → Dominio → Fuente de datos. Cada capa solo conoce a la de abajo. Paquete raíz: `ar.edu.unsam.ddso.tp`.
+Monolito Spring Boot (Java 21, una sola base H2) organizado en las **cuatro capas de Fowler** vistas en la materia: Presentación → Service → Dominio → Fuente de datos. Cada capa depende solo de las de abajo; el Service usa el Dominio y los Repositorios. Paquete raíz: `ar.edu.unsam.ddso.tp`.
 
 ```mermaid
 flowchart TB
     cliente(["Cliente HTTP (curl, Postman)"])
     tg(["Telegram (Vista prestada)"])
 
-    subgraph PRES["Presentación (controller, controller.telegram, exception)"]
+    subgraph PRES["Presentación (controller, controller.telegram, GlobalExceptionHandler)"]
         direction LR
         PC[PieceController]
         DC[DigitalizationController]
@@ -76,7 +76,7 @@ Los controllers y el handler del bot **solo reciben y devuelven DTOs**: el Servi
 | Presentación (errores) | `GlobalExceptionHandler` | Traduce excepciones a HTTP: `DomainException` 400, `TagInUseException` y `TagNameAlreadyExistsException` 409, `ResourceNotFoundException` 404. Cuerpo `{"error": "..."}`. |
 | Service | `PieceService`, `DigitalizationService`, `TagService`, `SearchService` | Orquestar un caso de uso: buscar en el Repository, llamar a la entidad, guardar, armar el DTO. Responde 404 cuando algo no existe. |
 | Dominio | `Piece`, `Digitalization`, `Tag`, `PieceSearchCriteria` y las excepciones de `model.exceptions` | Reglas de negocio. Ver [dominio.md](dominio.md). |
-| Fuente de datos | `PieceRepository`, `DigitalizationRepository`, `TagRepository` | Persistir y consultar. La búsqueda de piezas (filtros, sin duplicados, paginación) se resuelve en la base, no en memoria. |
+| Fuente de datos | `PieceRepository`, `DigitalizationRepository`, `TagRepository` | Persistir y consultar. La búsqueda de piezas (filtros, sin duplicados, paginación) se resuelve en la base en la implementación JPA (`PieceRepositoryJpa`). `PieceRepositoryEnMemoria` filtra en memoria. |
 
 ## Repositorios: interfaz + dos implementaciones
 

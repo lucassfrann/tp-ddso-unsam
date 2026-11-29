@@ -56,8 +56,13 @@ sequenceDiagram
     alt la digitalización no existe
         C-->>Op: 404 {"error": "Digitalization not found: ..."}
     end
+    alt tagId ausente
+        S-->>C: ResourceNotFoundException
+        C-->>Op: 404 {"error": "Tag not found: null"}
+    end
     S->>TR: findById(tagId)
-    alt tagId ausente o tag inexistente
+    alt tag inexistente
+        S-->>C: ResourceNotFoundException
         C-->>Op: 404 {"error": "Tag not found: ..."}
     end
     S->>D: tagWith(tag)
@@ -122,15 +127,20 @@ sequenceDiagram
     Note over H: arma SearchRequestDTO(name="familia", page=0, size=10)
     H->>S: search(SearchRequestDTO)
     S->>K: new PieceSearchCriteria(...)
-    S->>PR: search(criteria)
-    PR-->>S: List de Piece
-    S-->>H: List de PieceResponseDTO
-    alt DomainException
+    alt DomainException en el constructor
+        K-->>S: DomainException
+        S-->>H: la excepción sube, sin lista
         H-->>PO: TelegramReply "No pude hacer esa búsqueda..."
-    else sin resultados
-        H-->>PO: TelegramReply "No hay resultados."
-    else hay resultados
-        H-->>PO: TelegramReply (texto + botón «Ver más» si la página está llena)
+    else criterios válidos
+        K-->>S: criteria
+        S->>PR: search(criteria)
+        PR-->>S: List de Piece
+        S-->>H: List de PieceResponseDTO
+        alt sin resultados
+            H-->>PO: TelegramReply "No hay resultados."
+        else hay resultados
+            H-->>PO: TelegramReply (texto + botón «Ver más» si la página está llena)
+        end
     end
     PO->>CL: sendMessage(chatId, reply)
     CL->>TG: sendMessage
