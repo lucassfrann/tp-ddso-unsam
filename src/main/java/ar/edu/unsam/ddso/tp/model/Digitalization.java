@@ -2,6 +2,7 @@ package ar.edu.unsam.ddso.tp.model;
 
 import ar.edu.unsam.ddso.tp.model.exceptions.DigitalizationDescriptionRequiredException;
 import ar.edu.unsam.ddso.tp.model.exceptions.InvalidDigitalizationUrlException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -30,6 +31,9 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Digitalization {
 
+    public static final int MAX_URL_LENGTH = 2048;
+    public static final int MAX_DESCRIPTION_LENGTH = 255;
+
     // Only the id has a setter (the in-memory repository assigns it). The url and description
     // can only be set through create, so their rules cannot be bypassed.
     @Id
@@ -37,10 +41,10 @@ public class Digitalization {
     @Setter
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = MAX_URL_LENGTH)
     private String url;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = MAX_DESCRIPTION_LENGTH)
     private String description;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -55,8 +59,9 @@ public class Digitalization {
     private Set<Tag> tags = new HashSet<>();
 
     /**
-     * Read-only view of the tags: they are added only through tagWith. Written by hand because
-     * Lombok would expose the mutable set. Hibernate reads the field, so this does not affect it.
+     * Read-only view of the tags: they are added only through tagWith and removed through untag.
+     * Written by hand because Lombok would expose the mutable set. Hibernate reads the field, so
+     * this does not affect it.
      */
     public Set<Tag> getTags() {
         return Collections.unmodifiableSet(tags);
@@ -64,18 +69,26 @@ public class Digitalization {
 
     /**
      * Creates a digitalization of the given piece, with no tags. The URL must be a valid http or
-     * https URL and the description is required.
+     * https URL of at most MAX_URL_LENGTH characters (counted after trimming, which is what is
+     * stored), and the description is required and at most MAX_DESCRIPTION_LENGTH characters.
      */
     public static Digitalization create(Piece piece, String url, String description) {
         if (!isValidUrl(url)) {
             throw new InvalidDigitalizationUrlException();
         }
+        String trimmedUrl = url.trim();
+        if (trimmedUrl.length() > MAX_URL_LENGTH) {
+            throw new TextTooLongException("digitalization URL", MAX_URL_LENGTH);
+        }
         if (description == null || description.isBlank()) {
             throw new DigitalizationDescriptionRequiredException();
         }
+        if (description.length() > MAX_DESCRIPTION_LENGTH) {
+            throw new TextTooLongException("digitalization description", MAX_DESCRIPTION_LENGTH);
+        }
         Digitalization digitalization = new Digitalization();
         digitalization.piece = piece;
-        digitalization.url = url.trim();
+        digitalization.url = trimmedUrl;
         digitalization.description = description;
         return digitalization;
     }
@@ -91,6 +104,16 @@ public class Digitalization {
         if (!alreadyTagged) {
             tags.add(tag);
         }
+    }
+
+    /**
+     * Removes a tag from this digitalization. Uses the same criterion as tagWith: the same object,
+     * or both with the same id. Removing a tag the digitalization does not have changes nothing (it
+     * is idempotent, like tagWith).
+     */
+    public void untag(Tag tag) {
+        Objects.requireNonNull(tag);
+        tags.removeIf(existing -> isSameTag(existing, tag));
     }
 
     private static boolean isSameTag(Tag first, Tag second) {

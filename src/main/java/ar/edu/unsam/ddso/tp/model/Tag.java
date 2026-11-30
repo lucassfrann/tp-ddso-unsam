@@ -3,6 +3,7 @@ package ar.edu.unsam.ddso.tp.model;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagInUseException;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagNameAlreadyExistsException;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagNameRequiredException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -20,6 +21,8 @@ import lombok.Setter;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Tag {
 
+    public static final int MAX_NAME_LENGTH = 255;
+
     // Only the id has a setter: TagRepositoryEnMemoria assigns it. The name changes only through
     // create and rename.
     @Id
@@ -27,7 +30,7 @@ public class Tag {
     @Setter
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = MAX_NAME_LENGTH)
     private String name;
 
     /**
@@ -65,6 +68,9 @@ public class Tag {
         String normalized = normalizeName(name);
         if (normalized.isEmpty()) {
             throw new TagNameRequiredException();
+        }
+        if (normalized.length() > MAX_NAME_LENGTH) {
+            throw new TextTooLongException("tag name", MAX_NAME_LENGTH);
         }
         if (nameTaken) {
             throw new TagNameAlreadyExistsException(normalized);

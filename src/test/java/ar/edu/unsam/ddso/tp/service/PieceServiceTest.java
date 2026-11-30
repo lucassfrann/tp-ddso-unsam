@@ -12,6 +12,7 @@ import ar.edu.unsam.ddso.tp.model.Digitalization;
 import ar.edu.unsam.ddso.tp.model.Piece;
 import ar.edu.unsam.ddso.tp.model.Tag;
 import ar.edu.unsam.ddso.tp.model.exceptions.PieceNameRequiredException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import ar.edu.unsam.ddso.tp.repository.PieceRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -64,6 +65,16 @@ class PieceServiceTest {
 
         // When / Then
         assertThrows(PieceNameRequiredException.class, () -> pieceService.create(request));
+        verify(pieceRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsATooLongNameAndDoesNotSaveIt() {
+        // Given
+        PieceCreateRequestDTO request = new PieceCreateRequestDTO("a".repeat(256), "desc");
+
+        // When / Then
+        assertThrows(TextTooLongException.class, () -> pieceService.create(request));
         verify(pieceRepository, never()).save(any());
     }
 

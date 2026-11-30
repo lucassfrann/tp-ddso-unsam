@@ -117,9 +117,15 @@ Otros filtros: `from` y `to` (formato `AAAA-MM-DD`, sobre la fecha de carga), va
 | Nombre de tag repetido (sin distinguir mayúsculas) | `POST /tags` con `{"name":"PHOTO"}` | `409` `{"error":"A tag named 'PHOTO' already exists"}` |
 | Pieza sin nombre | `POST /pieces` con `{"name":" "}` | `400` `{"error":"The piece name is required"}` |
 | URL inválida | `POST /pieces/1/digitalizations` con `{"url":"ftp://x","description":"x"}` | `400` `{"error":"The digitalization URL must be a valid http or https URL"}` |
+| URL demasiado larga (más de 2048 caracteres) | `POST /pieces/1/digitalizations` con `{"url":"https://example.com/aaa…","description":"Long URL"}` y una URL de 2049 caracteres | `400` `{"error":"The digitalization URL must be at most 2048 characters"}` (con 2048 da `201`) |
 | Digitalización sin descripción | `POST /pieces/1/digitalizations` con `{"url":"https://example.com/b.jpg"}` | `400` `{"error":"The digitalization description is required"}` |
 | Pieza inexistente | `POST /pieces/99/digitalizations` | `404` `{"error":"Piece not found: 99"}` |
 | Tag inexistente al asignar | `POST /digitalizations/1/tags` con `{"tagId":99}` | `404` `{"error":"Tag not found: 99"}` |
+| Falta `tagId` al asignar | `POST /digitalizations/1/tags` con `{}` | `400` `{"error":"tagId is required"}` |
+| JSON mal formado o de otro tipo | `POST /digitalizations/1/tags` con `{"tagId":"abc"}` (o sin body) | `400` `{"error":"Malformed or missing request body"}` |
+| Parámetro con valor inválido | `GET /pieces/search?page=x` | `400` `{"error":"Invalid value for parameter 'page'"}` |
+| Método no soportado | `curl -i -X PATCH http://localhost:8080/tags/1` | `405`, header `Allow: DELETE,PUT`, `{"error":"Method PATCH is not supported here"}` |
+| Ruta inexistente | `curl -i http://localhost:8080/no-existe` | `404` `{"error":"Not found: /no-existe"}` |
 | Rango de fechas invertido | `GET /pieces/search?from=2030-01-01&to=2020-01-01` | `400` `{"error":"The search date range is invalid: 'from' must not be after 'to'"}` |
 | Tamaño de página fuera de rango | `GET /pieces/search?size=100` | `400` `{"error":"The page must be >= 0 and the size must be between 1 and 50"}` |
 
@@ -134,6 +140,19 @@ curl -i -X DELETE http://localhost:8080/tags/2
 # 204 (sin cuerpo)
 curl -i http://localhost:8080/tags
 # 200 [{"id":1,"name":"photo"}]
+```
+
+**Sacar un tag de una digitalización y después borrarlo** (con los datos del camino feliz, el tag 1 está asignado a la digitalización 1):
+
+```bash
+curl -i -X DELETE http://localhost:8080/digitalizations/1/tags/1
+# 200 {"id":1,"pieceId":1,"url":"https://example.com/a.jpg","description":"Front side","tags":[]}
+curl -i -X DELETE http://localhost:8080/digitalizations/1/tags/1
+# 200 (igual: sacar un tag que ya no está no cambia nada)
+curl -i -X DELETE http://localhost:8080/digitalizations/1/tags/99
+# 404 {"error":"Tag not found: 99"}
+curl -i -X DELETE http://localhost:8080/tags/1
+# 204 (ya no está en uso; antes de sacarlo daba 409)
 ```
 
 ## 3. Bot de Telegram
