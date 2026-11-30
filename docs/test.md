@@ -122,6 +122,19 @@ curl -i http://localhost:8080/tags
 # 200 [{"id":1,"name":"photo"}]
 ```
 
+**Sacar un tag de una digitalización y después borrarlo** (con los datos del camino feliz, el tag 1 está asignado a la digitalización 1):
+
+```bash
+curl -i -X DELETE http://localhost:8080/digitalizations/1/tags/1
+# 200 {"id":1,"pieceId":1,"url":"https://example.com/a.jpg","description":"Front side","tags":[]}
+curl -i -X DELETE http://localhost:8080/digitalizations/1/tags/1
+# 200 (igual: sacar un tag que ya no está no cambia nada)
+curl -i -X DELETE http://localhost:8080/digitalizations/1/tags/99
+# 404 {"error":"Tag not found: 99"}
+curl -i -X DELETE http://localhost:8080/tags/1
+# 204 (ya no está en uso; antes de sacarlo daba 409)
+```
+
 ## 3. Bot de Telegram
 
 El bot es la cara del consultante: busca con el mismo `SearchService` que la API.
