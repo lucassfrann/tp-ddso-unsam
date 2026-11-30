@@ -106,6 +106,11 @@ Otros filtros: `from` y `to` (formato `AAAA-MM-DD`, sobre la fecha de carga), va
 | Digitalización sin descripción | `POST /pieces/1/digitalizations` con `{"url":"https://example.com/b.jpg"}` | `400` `{"error":"The digitalization description is required"}` |
 | Pieza inexistente | `POST /pieces/99/digitalizations` | `404` `{"error":"Piece not found: 99"}` |
 | Tag inexistente al asignar | `POST /digitalizations/1/tags` con `{"tagId":99}` | `404` `{"error":"Tag not found: 99"}` |
+| Falta `tagId` al asignar | `POST /digitalizations/1/tags` con `{}` | `400` `{"error":"tagId is required"}` |
+| JSON mal formado o de otro tipo | `POST /digitalizations/1/tags` con `{"tagId":"abc"}` (o sin body) | `400` `{"error":"Malformed or missing request body"}` |
+| Parámetro con valor inválido | `GET /pieces/search?page=x` | `400` `{"error":"Invalid value for parameter 'page'"}` |
+| Método no soportado | `curl -i -X PATCH http://localhost:8080/tags/1` | `405`, header `Allow: DELETE,PUT`, `{"error":"Method PATCH is not supported here"}` |
+| Ruta inexistente | `curl -i http://localhost:8080/no-existe` | `404` `{"error":"Not found: /no-existe"}` |
 | Rango de fechas invertido | `GET /pieces/search?from=2030-01-01&to=2020-01-01` | `400` `{"error":"The search date range is invalid: 'from' must not be after 'to'"}` |
 | Tamaño de página fuera de rango | `GET /pieces/search?size=100` | `400` `{"error":"The page must be >= 0 and the size must be between 1 and 50"}` |
 

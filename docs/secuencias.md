@@ -57,8 +57,8 @@ sequenceDiagram
         C-->>Op: 404 {"error": "Digitalization not found: ..."}
     end
     alt tagId ausente
-        S-->>C: ResourceNotFoundException
-        C-->>Op: 404 {"error": "Tag not found: null"}
+        S-->>C: InvalidRequestException
+        C-->>Op: 400 {"error": "tagId is required"}
     end
     S->>TR: findById(tagId)
     alt tag inexistente
