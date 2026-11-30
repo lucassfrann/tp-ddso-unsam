@@ -45,7 +45,8 @@ Todo bajo `ar.edu.unsam.ddso.tp`, organizado por capa (no por feature):
   objeto).
   - `model/enums` — enums del dominio.
   - `model/exceptions` — excepciones de **reglas de negocio del dominio** (ej. violar un
-    invariante). Extienden `RuntimeException`.
+    invariante). Extienden `DomainException` (que a su vez extiende `RuntimeException`) y se
+    traducen a HTTP 400.
 - `exception` — excepciones **de infraestructura/HTTP** (ej. "no encontrado") más el
   `@RestControllerAdvice` (`GlobalExceptionHandler`) que las traduce a `ResponseEntity` con el
   status HTTP correspondiente.
@@ -56,8 +57,11 @@ Todo bajo `ar.edu.unsam.ddso.tp`, organizado por capa (no por feature):
 ## Entidades (`model`)
 
 - Anotadas con `@Entity`, `@Table(name = "...")` en snake_case plural.
-- Lombok: `@Getter @Setter @NoArgsConstructor @AllArgsConstructor` en la clase — no escribir
-  getters/setters a mano.
+- Lombok: `@Getter` y `@NoArgsConstructor(access = AccessLevel.PROTECTED)` en la clase (el
+  constructor vacío es solo para JPA), y `@Setter` únicamente en el `id` (lo asigna el repositorio
+  en memoria). Nada de `@Setter` ni `@AllArgsConstructor` de clase: la entidad se crea con su
+  método de fábrica (`create`) y cambia solo por sus métodos de negocio, así sus reglas no se
+  pueden saltear. No escribir getters a mano salvo para devolver una vista de solo lectura.
 - `@Id @GeneratedValue(strategy = GenerationType.IDENTITY)` para la PK.
 - `BigDecimal` para montos, con `@Column(precision = 12, scale = 2)`.
 - Las invariantes de negocio (ej. transferencias, validaciones de estado) son métodos de la
@@ -95,7 +99,9 @@ Patrón para poder tener datos de prueba sin depender de la base real:
 ## Excepciones y manejo de errores
 
 - Dos familias, no las mezclar:
-  - `model/exceptions`: violación de una regla de negocio (ej. `InvalidStateException`).
+  - `model/exceptions`: violación de una regla de negocio (ej. `PieceNameRequiredException`).
+    Extienden `DomainException` → 400 (salvo las que el handler traduce a 409, como
+    `TagInUseException`).
   - `exception`: recurso no encontrado / errores de infraestructura (ej.
     `ItemNotFoundException`), capturadas en `GlobalExceptionHandler`
     (`@RestControllerAdvice`) que devuelve `Map.of("error", mensaje)` con el `HttpStatus` que
