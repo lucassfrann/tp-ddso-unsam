@@ -103,4 +103,4 @@ Los Service dependen de la interfaz, nunca de JPA. El perfil por defecto es `loc
 - **Sin modelo anémico**: el comportamiento está en las entidades.
 - **Tests de Service con Mockito, sin Spring.**
 
-Más contexto y preguntas abiertas en [`ARCHITECTURE.md`](../ARCHITECTURE.md).
+Más contexto en [`ARCHITECTURE.md`](../ARCHITECTURE.md).

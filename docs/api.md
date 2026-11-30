@@ -1,6 +1,6 @@
 # api.md
 
-Borrador de la API web (sin pantallas). Los bodies son DTOs, nunca entidades JPA.
+API web (sin pantallas). Los bodies son DTOs, nunca entidades JPA.
 Errores: **400** invariante de dominio, **404** recurso no encontrado, **409** tag en uso (o nombre de tag repetido).
 
 | Método | Ruta | Qué hace |

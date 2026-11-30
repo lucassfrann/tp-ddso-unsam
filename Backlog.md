@@ -1,6 +1,6 @@
 # Backlog.md
 
-Historias del TP Archivo Digital (decisiones del 23/11/2026, con correcciones de revisión). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: Los Clauditos.
+Historias del TP Archivo Digital (decisiones del 23/11/2026). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: Los Clauditos.
 
 Issues: https://github.com/lucassfrann/tp-ddso-unsam/issues
 
@@ -15,11 +15,7 @@ Issues: https://github.com/lucassfrann/tp-ddso-unsam/issues
 
 Cada integrante tiene que tener un commit de código (no solo docs) y un test unitario de un Service, listo para explicar. Tests: JUnit 5 + Mockito, sin Spring, repositorio mockeado, `Given` / `When` / `Then`. Controller y Handler solo hablan en DTOs; el Service traduce a dominio.
 
-## Prioridad y reparto
-
-**Prioridad 1 — T-01 (esqueleto de capas): hoy o mañana.** Después: US-01 y US-03 en paralelo → US-02 y US-04 → US-05 y US-06 → T-02.
-
-Los roles A/B/C/D quedan **a asignar**. Si el rol D (búsqueda + bot) queda cargado, el `TelegramSearchHandler` se puede pasar a otra persona; el test obligatorio de quien haga la búsqueda sigue siendo el de `SearchService`.
+## Roles
 
 | Rol | Alcance | Código | Test unitario de Service |
 |---|---|---|---|
@@ -33,14 +29,14 @@ Los roles A/B/C/D quedan **a asignar**. Si el rol D (búsqueda + bot) queda carg
 ## Historias
 
 ### T-01 — Base del repo y esqueleto de capas
-**Área:** Base. **Prioridad 1 (hoy o mañana).**
+**Área:** Base.
 
 - El repo ya parte del template. `./mvnw test` y `./mvnw spring-boot:run` funcionan en local (perfil `local`, H2).
 - Paquetes `controller`, `dto`, `service`, `model`, `repository` y `exception`, según `AGENTS.md`.
 - `@RestControllerAdvice` para 400 (invariante), 404 (no encontrado) y 409 (tag en uso). Ningún Controller llama a un Repository ni devuelve una entidad.
 
 ### US-01 — Alta de una pieza
-**Área:** Digitalización. **Rol:** A (a asignar).
+**Área:** Digitalización. **Rol:** A.
 
 Como operador, quiero dar de alta una pieza por API, para después asociarle digitalizaciones.
 
@@ -52,7 +48,7 @@ Como operador, quiero dar de alta una pieza por API, para después asociarle dig
 **Test de Service:** crear una pieza válida; rechazar una sin nombre (repositorio mockeado).
 
 ### US-02 — Asociar una digitalización
-**Área:** Digitalización. **Rol:** B (a asignar).
+**Área:** Digitalización. **Rol:** B.
 
 Como operador, quiero asociar a una pieza existente una digitalización (URL + descripción).
 
@@ -64,7 +60,7 @@ Como operador, quiero asociar a una pieza existente una digitalización (URL + d
 **Test de Service:** asociación feliz; 404 si la pieza no está; invariante de URL o descripción.
 
 ### US-03 — Administrar el conjunto de tags
-**Área:** Catalogación. **Rol:** C (a asignar).
+**Área:** Catalogación. **Rol:** C.
 
 Como administrador, quiero crear, renombrar y borrar tags en runtime. La API de tags es la de administración; no hay autenticación.
 
@@ -76,7 +72,7 @@ Como administrador, quiero crear, renombrar y borrar tags en runtime. La API de 
 **Test de Service:** crear y renombrar; rechazar el borrado de un tag en uso (409); 404 si no está.
 
 ### US-04 — Asociar tags a una digitalización
-**Área:** Catalogación. **Rol:** C (a asignar).
+**Área:** Catalogación. **Rol:** C.
 
 Como operador, quiero catalogar una digitalización con tags del conjunto actual.
 
@@ -88,7 +84,7 @@ Como operador, quiero catalogar una digitalización con tags del conjunto actual
 **Test de Service:** `tagWith` con un tag existente; no duplicar; 404 si falta la digitalización o el tag.
 
 ### US-05 — Buscar piezas
-**Área:** Disponibilización. **Rol:** D (a asignar).
+**Área:** Disponibilización. **Rol:** D.
 
 Como consultante o cliente de la API, quiero buscar piezas por fecha, nombre, descripción y tags.
 
@@ -100,7 +96,7 @@ Como consultante o cliente de la API, quiero buscar piezas por fecha, nombre, de
 **Test de Service:** un criterio devuelve la pieza esperada; tags con AND; descripción encuentra por la pieza o por una digitalización; sin match → vacío; se respeta la página.
 
 ### US-06 — Buscar y ver resultados en Telegram
-**Área:** Visualización. **Rol:** D (a asignar). El Handler puede pasarse a otra persona si D queda cargado.
+**Área:** Visualización. **Rol:** D.
 
 Como consultante, quiero buscar en un bot de Telegram y ver los resultados en el chat.
 

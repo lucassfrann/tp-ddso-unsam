@@ -1,6 +1,6 @@
 # Base de datos
 
-El esquema **sale de las entidades JPA** (`Piece`, `Digitalization`, `Tag`): no hay scripts SQL. Hibernate lo crea al arrancar sobre **H2 en memoria** (`jdbc:h2:mem:tp`), así que los datos se pierden al apagar la app. En el perfil `local` el esquema se recrea en cada arranque (`create-drop`) y se puede mirar con la consola de H2; `prod` usa `update`. Este diagrama se contrastó con el DDL que genera Hibernate al levantar la app.
+El esquema **sale de las entidades JPA** (`Piece`, `Digitalization`, `Tag`): no hay scripts SQL. Hibernate lo crea al arrancar sobre **H2 en memoria** (`jdbc:h2:mem:tp`), así que los datos se pierden al apagar la app. En el perfil `local` el esquema se recrea en cada arranque (`create-drop`) y se puede mirar con la consola de H2; `prod` usa `update`.
 
 ```mermaid
 erDiagram

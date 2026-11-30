@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 
 Documento transversal del TP Archivo Digital. Complementa a `AGENTS.md`.
-Decisiones del grupo (23/11/2026, con correcciones de revisión). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: Los Clauditos.
+Decisiones del grupo (23/11/2026). Integrantes: Nico, Demian, Gaby y Lucas. Nombre del grupo: Los Clauditos.
 
 ## 1. Descripción general
 
@@ -13,7 +13,7 @@ Actores: el **administrador** mantiene el conjunto de tags (la API de tags es la
 
 **Dentro:** alta de pieza (fecha de **carga**) y digitalizaciones (URL válida + descripción); tags sobre digitalizaciones, conjunto editable en runtime, sin tag «sin tag», no borrar un tag en uso (409), sí renombrar (por id), nombre único; búsqueda de **piezas** en el Repository (filtro, `DISTINCT`, paginación); bot en long polling (`/buscar texto`, `/tag nombre`, «ver más»), token en variable de entorno, webhook solo con el extra de Render; README y `/docs/` (diagramas, `api.md`, `test.md`).
 
-**Fuera:** pantallas; autenticación; repetir ISW1 (salvo que el grupo se lo banque); Clean Architecture como estructura; extras (Render + Postgres, OCR, batch CSV).
+**Fuera:** pantallas; autenticación; repetir ISW1; Clean Architecture como estructura; extras (Render + Postgres, OCR, batch CSV).
 
 ## 3. Capas de Fowler
 
@@ -43,15 +43,15 @@ graph TB
 Por capa, bajo `ar.edu.unsam.ddso.tp` (`AGENTS.md`: código en inglés, docs en español).
 
 ```
-controller/   # Presentación: RestControllers y Handler (vale un subpaquete telegram)
+controller/   # Presentación: RestControllers y Handler (el bot va en el subpaquete `telegram`)
 dto/          # records de request/response; jamás se expone la entidad
 service/      # Service (traduce DTO ↔ dominio)
 model/        # Dominio: @Entity, métodos de negocio, excepciones de invariantes
-repository/   # Fuente de datos (interfaz + impl JPA y, si sirve, en memoria)
+repository/   # Fuente de datos (interfaz + impl JPA y en memoria)
 exception/    # 404 / infraestructura + @RestControllerAdvice (400, 404, 409)
 ```
 
-Clases tentativas: `Piece`, `Digitalization`, `Tag`; `PieceService`, `DigitalizationService`, `TagService`, `SearchService`; controllers equivalentes y `TelegramSearchHandler`. Tests de Service: JUnit 5 + Mockito, sin Spring, repositorio mockeado (`Given` / `When` / `Then`).
+Clases: `Piece`, `Digitalization`, `Tag`; `PieceService`, `DigitalizationService`, `TagService`, `SearchService`; controllers equivalentes y `TelegramSearchHandler`. Tests de Service: JUnit 5 + Mockito, sin Spring, repositorio mockeado (`Given` / `When` / `Then`).
 
 ## 5. Dominio (sin modelo anémico)
 
@@ -84,7 +84,7 @@ Comportamiento en las entidades (no en el Service): `piece.addDigitalization(url
 
 Si hace falta un dato de la base (¿está en uso? ¿el nombre ya existe?), el Service **pregunta al Repository y se lo pasa a la entidad**. «Pieza o tag inexistente» no es regla de dominio: el Service responde **404**.
 
-`Piece.loadDate` es la fecha de carga. Decisión tomada para implementar. Nota para el foro: ¿La fecha de la pieza es la de carga o la del material físico?
+`Piece.loadDate` es la fecha de carga. La consigna no aclara qué fecha usar; tomamos la de carga, que asigna el sistema.
 
 ## 6. Base de datos
 
@@ -170,17 +170,13 @@ La recorrida feliz de `test.md`: crear un tag, crear una pieza, crear una digita
 | Presentación y bot solo DTOs; el Service traduce DTO ↔ dominio | Clase de Introducción. El Controller/Handler nunca reciben ni devuelven entidades. |
 | Comportamiento en las entidades (`addDigitalization`, `tagWith`, `rename`, `assertCanBeDeleted`) | Evitar el dominio anémico (Introducción + `AGENTS.md`). |
 | Tag en uso: el Service pregunta al Repository y llama `assertCanBeDeleted(enUso)` → 409; inexistente → 404 | La invariante es de dominio; el «no está» es orquestación. Mismo patrón si el nombre del tag está repetido. |
-| Fecha de carga; búsqueda con rango, *contains*, descripción en pieza y digitalizaciones, tags con AND, `DISTINCT` + paginación | Acuerdo del 23/11/2026, para implementar. La consigna pide asumir muchas piezas. Nota al foro: confirmar si la fecha debía ser la del material físico. |
+| Fecha de carga; búsqueda con rango, *contains*, descripción en pieza y digitalizaciones, tags con AND, `DISTINCT` + paginación | Acuerdo del 23/11/2026. La consigna pide asumir muchas piezas. |
 | Long polling; `/buscar`, `/tag` y «ver más»; token en variable de entorno | Demo local sin URL pública. Webhook solo con el extra de Render. |
 | Autenticación fuera de alcance | La consigna no pide login. |
 | Tests unitarios de Service con Mockito, sin Spring | Lo pide la consigna y es el estilo de la clase de testing. |
 
-## 9. Preguntas abiertas
-
-- Quién toma cada rol A/B/C/D (ver `Backlog.md`). Si el rol D queda cargado, el Handler puede pasarse a otra persona.
-
-## 10. Referencias
+## 9. Referencias
 
 - Consigna del TP Integrador (caso Archivo Digital).
-- [`AGENTS.md`](AGENTS.md), [`api.md`](api.md) y template https://github.com/ddso-unsam/tp-repo-template
+- [`AGENTS.md`](AGENTS.md), [`api.md`](docs/api.md) y template https://github.com/ddso-unsam/tp-repo-template
 - Presentaciones DDSO: Introducción (Fowler, Service, DTO ↔ dominio, dominio anémico), Spring Boot, Interfaz de Usuario (Vista prestada), Clean Architecture (comparativa), Testing unitario.

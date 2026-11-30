@@ -11,13 +11,16 @@ Integrantes
 
 ```
 src/main/java/ar/edu/unsam/ddso/tp/
-└── TpApplication.java          # entry point
-src/main/resources/
-├── application.properties        # nombre de la app + perfil activo
-├── application-local.properties  # H2 + JPA para desarrollo local
-└── application-prod.properties   # H2 + JPA para "prod"
-src/test/java/ar/edu/unsam/ddso/tp/
-└── TpApplicationTests.java       # smoke test (contextLoads)
+├── TpApplication.java   # entry point
+├── controller/          # Presentación: RestControllers y bot de Telegram (telegram/)
+├── dto/                 # records de request/response
+├── service/             # Service: casos de uso, traduce DTO ↔ dominio
+├── model/               # Dominio: entidades y excepciones de reglas de negocio
+├── repository/          # Fuente de datos: interfaz + JPA + en memoria
+└── exception/           # 404 y GlobalExceptionHandler (400, 404, 409)
+src/main/resources/      # application.properties + uno por perfil (local, prod)
+src/test/java/...        # tests unitarios de entidades y Services, smoke test
+docs/                    # api, arquitectura, dominio, base de datos, secuencias, test
 ```
 
 ## Requisito: JDK 21 en el toolchain
