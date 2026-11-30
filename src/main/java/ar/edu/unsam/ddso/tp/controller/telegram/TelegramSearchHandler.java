@@ -1,8 +1,12 @@
 package ar.edu.unsam.ddso.tp.controller.telegram;
 
+import ar.edu.unsam.ddso.tp.dto.DigitalizationResponseDTO;
+import ar.edu.unsam.ddso.tp.dto.PieceDetailResponseDTO;
 import ar.edu.unsam.ddso.tp.dto.PieceResponseDTO;
 import ar.edu.unsam.ddso.tp.dto.SearchRequestDTO;
+import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.exceptions.DomainException;
+import ar.edu.unsam.ddso.tp.service.PieceService;
 import ar.edu.unsam.ddso.tp.service.SearchService;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -14,7 +18,8 @@ import org.springframework.stereotype.Component;
  * Presentation for the Telegram bot. It turns a chat command (or a "ver más" button) into a {@link
  * SearchRequestDTO}, calls the same {@link SearchService} as the API and formats the pieces found
  * as plain text. It keeps no state per chat: the "ver más" button carries the whole search in its
- * callback data.
+ * callback data. The /ver command shows one piece with its digitalizations, through the same
+ * {@link PieceService} as GET /pieces/{id}.
  */
 @Component
 public class TelegramSearchHandler {
@@ -29,6 +34,8 @@ public class TelegramSearchHandler {
                     + "/buscar texto: busca piezas por nombre.\n"
                     + "/tag nombre: busca piezas con ese tag (varios separados por coma: /tag foto,"
                     + " familia).\n"
+                    + "/ver número: muestra una pieza con sus digitalizaciones y tags (por ejemplo"
+                    + " /ver 12, o tocá /ver_12 en los resultados).\n"
                     + "Se muestran de a "
                     + PAGE_SIZE
                     + " resultados; con «Ver más» pedís la página siguiente.";
@@ -41,16 +48,25 @@ public class TelegramSearchHandler {
             "No pude hacer esa búsqueda. Revisá lo que escribiste e intentá de nuevo.";
     static final String TOO_LONG_TO_PAGINATE =
             "La búsqueda es muy larga para paginar, refiná el texto.";
+    static final String VIEW_USAGE =
+            "Usá /ver seguido del número de la pieza, por ejemplo /ver 12.";
+    static final String NO_DIGITALIZATIONS = "Sin digitalizaciones.";
 
     private static final String MORE_PREFIX = "more";
     private static final String BY_NAME = "b";
     private static final String BY_TAGS = "t";
     private static final String NO_DESCRIPTION = "(sin descripción)";
+    private static final String NO_TAGS = "(sin tags)";
+    private static final String VIEW = "/ver";
+    // Telegram makes "/ver_12" clickable, but not "/ver 12", so the results link to this form.
+    private static final String VIEW_LINK_PREFIX = "/ver_";
 
     private final SearchService searchService;
+    private final PieceService pieceService;
 
-    public TelegramSearchHandler(SearchService searchService) {
+    public TelegramSearchHandler(SearchService searchService, PieceService pieceService) {
         this.searchService = searchService;
+        this.pieceService = pieceService;
     }
 
     // ---------- Consultas ----------
@@ -62,6 +78,9 @@ public class TelegramSearchHandler {
         String[] parts = text.strip().split("\\s+", 2);
         String command = commandName(parts[0]);
         String argument = parts.length > 1 ? parts[1].strip() : "";
+        if (command.startsWith(VIEW_LINK_PREFIX)) {
+            return view(command.substring(VIEW_LINK_PREFIX.length()));
+        }
         return switch (command) {
             case "/start", "/help" -> reply(HELP);
             case "/buscar" -> argument.isEmpty() ? reply(NOT_UNDERSTOOD) : search(BY_NAME, argument, 0);
@@ -71,6 +90,7 @@ public class TelegramSearchHandler {
                         ? reply(NOT_UNDERSTOOD)
                         : search(BY_TAGS, String.join(",", tags), 0);
             }
+            case VIEW -> view(argument);
             default -> reply(NOT_UNDERSTOOD);
         };
     }
@@ -101,6 +121,49 @@ public class TelegramSearchHandler {
     }
 
     // ---------- Privados ----------
+
+    private TelegramReply view(String argument) {
+        Long id = parsePieceId(argument);
+        if (id == null) {
+            return reply(VIEW_USAGE);
+        }
+        try {
+            return reply(limit(formatDetail(pieceService.findById(id))));
+        } catch (ResourceNotFoundException e) {
+            return reply("No existe la pieza #" + id + ".");
+        }
+    }
+
+    private String formatDetail(PieceDetailResponseDTO piece) {
+        StringBuilder text =
+                new StringBuilder("#")
+                        .append(piece.id())
+                        .append(" · ")
+                        .append(piece.name())
+                        .append('\n')
+                        .append(description(piece.description()))
+                        .append("\nCargada: ")
+                        .append(piece.loadDate())
+                        .append("\n\n");
+        List<DigitalizationResponseDTO> digitalizations = piece.digitalizations();
+        if (digitalizations.isEmpty()) {
+            return text.append(NO_DIGITALIZATIONS).toString();
+        }
+        text.append("Digitalizaciones (").append(digitalizations.size()).append("):");
+        for (int i = 0; i < digitalizations.size(); i++) {
+            DigitalizationResponseDTO digitalization = digitalizations.get(i);
+            List<String> tags = digitalization.tags();
+            text.append(i == 0 ? "\n" : "\n\n")
+                    .append(i + 1)
+                    .append(". ")
+                    .append(digitalization.description())
+                    .append('\n')
+                    .append(digitalization.url())
+                    .append("\nTags: ")
+                    .append(tags.isEmpty() ? NO_TAGS : String.join(", ", tags));
+        }
+        return text.toString();
+    }
 
     private TelegramReply search(String kind, String criterion, int page) {
         SearchRequestDTO request =
@@ -138,7 +201,10 @@ public class TelegramSearchHandler {
                     .append('\n')
                     .append(description(piece.description()))
                     .append("\nCargada: ")
-                    .append(piece.loadDate());
+                    .append(piece.loadDate())
+                    .append("\nDetalle: ")
+                    .append(VIEW_LINK_PREFIX)
+                    .append(piece.id());
         }
         return text.toString();
     }
@@ -167,6 +233,16 @@ public class TelegramSearchHandler {
 
     private List<String> parseTags(String argument) {
         return Arrays.stream(argument.split(",")).map(String::strip).filter(s -> !s.isEmpty()).toList();
+    }
+
+    /** A positive piece id, or null if the text is not one. */
+    private Long parsePieceId(String value) {
+        try {
+            long id = Long.parseLong(value);
+            return id > 0 ? id : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private Integer parsePage(String value) {

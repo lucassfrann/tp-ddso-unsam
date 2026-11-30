@@ -4,9 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import ar.edu.unsam.ddso.tp.dto.DigitalizationResponseDTO;
+import ar.edu.unsam.ddso.tp.dto.PieceDetailResponseDTO;
 import ar.edu.unsam.ddso.tp.dto.PieceResponseDTO;
 import ar.edu.unsam.ddso.tp.dto.SearchRequestDTO;
+import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.exceptions.InvalidSearchPageException;
+import ar.edu.unsam.ddso.tp.service.PieceService;
 import ar.edu.unsam.ddso.tp.service.SearchService;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,12 +28,13 @@ class TelegramSearchHandlerTest {
     private static final long CHAT_ID = 42L;
 
     @Mock private SearchService searchService;
+    @Mock private PieceService pieceService;
 
     private TelegramSearchHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new TelegramSearchHandler(searchService);
+        handler = new TelegramSearchHandler(searchService, pieceService);
     }
 
     @Test
@@ -320,6 +325,156 @@ class TelegramSearchHandlerTest {
         // Then
         assertEquals(TelegramSearchHandler.SEARCH_FAILED, reply.text());
         assertNull(reply.moreCallbackData());
+    }
+
+    @Test
+    void searchResultsLinkEachPieceToItsDetail() {
+        // Given
+        when(searchService.search(any())).thenReturn(List.of(piece(1L), piece(12L)));
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/buscar piece");
+
+        // Then
+        assertTrue(reply.text().contains("Cargada: 2026-11-01\nDetalle: /ver_1\n"));
+        assertTrue(reply.text().endsWith("Detalle: /ver_12"));
+    }
+
+    @Test
+    void helpMentionsVer() {
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/help");
+
+        // Then
+        assertTrue(reply.text().contains("/ver"));
+    }
+
+    // ---------- /ver ----------
+
+    @Test
+    void verShowsThePieceWithItsDigitalizationsAndTags() {
+        // Given
+        when(pieceService.findById(12L)).thenReturn(detail());
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/ver 12");
+
+        // Then
+        assertEquals(
+                "#12 · Family photo\n"
+                        + "Black and white\n"
+                        + "Cargada: 2026-11-28\n"
+                        + "\n"
+                        + "Digitalizaciones (2):\n"
+                        + "1. Front side\n"
+                        + "https://example.com/a.jpg\n"
+                        + "Tags: family, photo\n"
+                        + "\n"
+                        + "2. Back side\n"
+                        + "https://example.com/b.jpg\n"
+                        + "Tags: (sin tags)",
+                reply.text());
+        assertNull(reply.moreCallbackData());
+        verify(searchService, never()).search(any());
+    }
+
+    @Test
+    void verWithUnderscoreWorksTheSame() {
+        // Given
+        when(pieceService.findById(12L)).thenReturn(detail());
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/ver_12");
+
+        // Then
+        assertTrue(reply.text().startsWith("#12 · Family photo"));
+    }
+
+    @Test
+    void verWithUnderscoreAndBotNameSuffixWorksTheSame() {
+        // Given
+        when(pieceService.findById(12L)).thenReturn(detail());
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/ver_12@NombreDelBot");
+
+        // Then
+        assertTrue(reply.text().startsWith("#12 · Family photo"));
+    }
+
+    @Test
+    void verInUppercaseWorksTheSame() {
+        // Given
+        when(pieceService.findById(12L)).thenReturn(detail());
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/VER 12");
+
+        // Then
+        assertTrue(reply.text().startsWith("#12 · Family photo"));
+    }
+
+    @Test
+    void verOfAPieceWithoutDigitalizationsSaysSo() {
+        // Given
+        when(pieceService.findById(3L))
+                .thenReturn(
+                        new PieceDetailResponseDTO(
+                                3L, "Map", null, LocalDate.of(2026, 11, 28), List.of()));
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/ver 3");
+
+        // Then
+        assertEquals(
+                "#3 · Map\n(sin descripción)\nCargada: 2026-11-28\n\nSin digitalizaciones.",
+                reply.text());
+    }
+
+    @Test
+    void verOfAMissingPieceSaysItDoesNotExist() {
+        // Given
+        when(pieceService.findById(99L))
+                .thenThrow(new ResourceNotFoundException("Piece not found: 99"));
+
+        // When
+        TelegramReply reply = handler.handleText(CHAT_ID, "/ver 99");
+
+        // Then
+        assertEquals("No existe la pieza #99.", reply.text());
+    }
+
+    @Test
+    void verWithoutANumberExplainsHowToUseIt() {
+        // When
+        List<TelegramReply> replies =
+                List.of(
+                        handler.handleText(CHAT_ID, "/ver"),
+                        handler.handleText(CHAT_ID, "/ver abc"),
+                        handler.handleText(CHAT_ID, "/ver 0"),
+                        handler.handleText(CHAT_ID, "/ver -3"),
+                        handler.handleText(CHAT_ID, "/ver_abc"));
+
+        // Then
+        verifyNoInteractions(pieceService);
+        replies.forEach(reply -> assertEquals(TelegramSearchHandler.VIEW_USAGE, reply.text()));
+    }
+
+    private PieceDetailResponseDTO detail() {
+        return new PieceDetailResponseDTO(
+                12L,
+                "Family photo",
+                "Black and white",
+                LocalDate.of(2026, 11, 28),
+                List.of(
+                        new DigitalizationResponseDTO(
+                                1L,
+                                12L,
+                                "https://example.com/a.jpg",
+                                "Front side",
+                                List.of("family", "photo")),
+                        new DigitalizationResponseDTO(
+                                2L, 12L, "https://example.com/b.jpg", "Back side", List.of())));
     }
 
     private SearchRequestDTO capturedRequest() {
