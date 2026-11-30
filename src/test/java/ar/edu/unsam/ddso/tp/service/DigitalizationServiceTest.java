@@ -223,6 +223,81 @@ class DigitalizationServiceTest {
         assertTrue(digitalization.getTags().isEmpty());
     }
 
+    // ---------- untag ----------
+
+    @Test
+    void untagRemovesTheTagAndSaves() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        Tag photo = savedTag(5L, "photo");
+        digitalization.tagWith(photo);
+        digitalization.tagWith(savedTag(6L, "family"));
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(5L)).thenReturn(Optional.of(photo));
+        when(digitalizationRepository.save(digitalization)).thenReturn(digitalization);
+
+        // When
+        DigitalizationResponseDTO response = digitalizationService.untag(10L, 5L);
+
+        // Then
+        assertEquals(10L, response.id());
+        assertEquals(List.of("family"), response.tags());
+        verify(digitalizationRepository).save(digitalization);
+    }
+
+    @Test
+    void untagFailsOnAMissingDigitalizationWithoutAskingForTheTagOrSaving() {
+        // Given
+        when(digitalizationRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // When
+        ResourceNotFoundException error =
+                assertThrows(
+                        ResourceNotFoundException.class,
+                        () -> digitalizationService.untag(99L, 5L));
+
+        // Then
+        assertEquals("Digitalization not found: 99", error.getMessage());
+        verifyNoInteractions(tagRepository);
+        verify(digitalizationRepository, never()).save(any());
+    }
+
+    @Test
+    void untagFailsOnAMissingTagWithoutSaving() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        digitalization.tagWith(savedTag(5L, "photo"));
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(77L)).thenReturn(Optional.empty());
+
+        // When
+        ResourceNotFoundException error =
+                assertThrows(
+                        ResourceNotFoundException.class,
+                        () -> digitalizationService.untag(10L, 77L));
+
+        // Then
+        assertEquals("Tag not found: 77", error.getMessage());
+        verify(digitalizationRepository, never()).save(any());
+        assertEquals(1, digitalization.getTags().size());
+    }
+
+    @Test
+    void untagOfATagTheDigitalizationDoesNotHaveKeepsTheTags() {
+        // Given
+        Digitalization digitalization = savedDigitalization(10L);
+        digitalization.tagWith(savedTag(5L, "photo"));
+        when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
+        when(tagRepository.findById(6L)).thenReturn(Optional.of(savedTag(6L, "family")));
+        when(digitalizationRepository.save(digitalization)).thenReturn(digitalization);
+
+        // When
+        DigitalizationResponseDTO response = digitalizationService.untag(10L, 6L);
+
+        // Then
+        assertEquals(List.of("photo"), response.tags());
+    }
+
     // ---------- Fixtures ----------
 
     private Digitalization savedDigitalization(Long id) {

@@ -14,6 +14,7 @@ Errores generales, en cualquier endpoint: **400** body ausente o mal formado (`M
 | `PUT` | `/tags/{id}` | Renombra el tag (la asociación sigue por id). 200. 404 si no existe; 409 si el nombre ya está usado. |
 | `DELETE` | `/tags/{id}` | Borra el tag. 204. 404 si no existe; **409** si está en uso. |
 | `POST` | `/digitalizations/{id}/tags` | Asocia un tag existente a la digitalización (`tagWith`, sin duplicar). Body: `{ "tagId": 1 }` (el id sale de `GET /tags`). 200 con la digitalización actualizada (`DigitalizationResponseDTO`, `tags` por nombre); repetir el mismo tag no lo duplica y también da 200. 404 si falta la digitalización o el tag. 400 si falta `tagId` (`tagId is required`). |
+| `DELETE` | `/digitalizations/{id}/tags/{tagId}` | Saca un tag de la digitalización (`untag`). 200 con la digitalización actualizada (`DigitalizationResponseDTO`); sacar un tag que la digitalización no tiene no cambia nada y también da 200. 404 si falta la digitalización o el tag. |
 | `GET` | `/pieces/search?name=&description=&from=&to=&tags=&page=&size=` | Busca **piezas** (ver detalle abajo). 200 con la lista de `PieceResponseDTO`. 400 si el rango de fechas o la página son inválidos. |
 
 El bot no es un endpoint más de esta tabla: el `TelegramSearchHandler` llama al mismo `SearchService` que `GET /pieces/search`.

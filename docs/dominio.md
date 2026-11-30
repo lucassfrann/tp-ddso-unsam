@@ -20,6 +20,7 @@ classDiagram
         Set~Tag~ tags
         +create(piece, url, description)$ Digitalization
         +tagWith(tag)
+        +untag(tag)
         +getTags() Set~Tag~ solo lectura
     }
     class Tag {
@@ -66,6 +67,7 @@ classDiagram
 | `Piece` | `addDigitalization` | Crea la digitalización y la agrega a la pieza. | (ver `Digitalization.create`) |
 | `Digitalization` | `create` | La URL es `http` o `https` y se guarda sin espacios; la descripción es obligatoria. | `InvalidDigitalizationUrlException`, `DigitalizationDescriptionRequiredException` |
 | `Digitalization` | `tagWith` | No acepta `null` ni repite un tag que ya tiene. `getTags()` devuelve una vista de solo lectura: la única forma de agregar un tag es `tagWith`. | no falla: asignar dos veces el mismo tag es idempotente |
+| `Digitalization` | `untag` | Saca el tag con el mismo criterio que `tagWith` (mismo objeto o mismo id). No acepta `null`. | no falla: sacar un tag que no tiene no cambia nada |
 | `Tag` | `create` / `rename` | El nombre (sin espacios al borde) es obligatorio. La entidad lo rechaza si el Service le dice que ya existe (`nameTaken`). La comparación sin distinguir mayúsculas la hace el Repository (`existsByNameIgnoreCase` al crear, `existsByNameIgnoreCaseAndIdNot` al renombrar) y el Service se la pasa: el Service pregunta, la entidad decide. | `TagNameRequiredException`, `TagNameAlreadyExistsException` |
 | `Tag` | `assertCanBeDeleted` | Un tag en uso por alguna digitalización no se borra. | `TagInUseException` |
 | `PieceSearchCriteria` | constructor | `from` no puede ser posterior a `to`; `page >= 0` y `1 <= size <= 50`. Normaliza texto y tags a minúsculas. | `InvalidSearchDateRangeException`, `InvalidSearchPageException` |

@@ -68,6 +68,24 @@ public class DigitalizationService {
         return toResponse(digitalizationRepository.save(digitalization));
     }
 
+    /**
+     * Removes a tag from a digitalization. A missing digitalization or tag is a 404. Removing a tag
+     * the digitalization does not have changes nothing: the entity decides.
+     */
+    @Transactional
+    public DigitalizationResponseDTO untag(Long digitalizationId, Long tagId) {
+        Digitalization digitalization =
+                digitalizationRepository
+                        .findById(digitalizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Digitalization not found: " + digitalizationId));
+        Tag tag = findTag(tagId);
+        digitalization.untag(tag);
+        return toResponse(digitalizationRepository.save(digitalization));
+    }
+
     // ---------- Privados ----------
 
     private Tag findTag(Long tagId) {

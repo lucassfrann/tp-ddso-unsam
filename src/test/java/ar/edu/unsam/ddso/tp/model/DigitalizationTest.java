@@ -193,6 +193,91 @@ class DigitalizationTest {
         assertThrows(NullPointerException.class, () -> digitalization.tagWith(null));
     }
 
+    // ---------- untag ----------
+
+    @Test
+    void untagRemovesTheTag() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        Tag photo = savedTag(1L, "photo");
+        digitalization.tagWith(photo);
+
+        // When
+        digitalization.untag(photo);
+
+        // Then
+        assertTrue(digitalization.getTags().isEmpty());
+    }
+
+    @Test
+    void untagRemovesADifferentObjectWithTheSameId() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        digitalization.tagWith(savedTag(1L, "photo"));
+
+        // When
+        digitalization.untag(savedTag(1L, "photo"));
+
+        // Then
+        assertTrue(digitalization.getTags().isEmpty());
+    }
+
+    @Test
+    void untagOfATagItDoesNotHaveChangesNothing() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        Tag photo = savedTag(1L, "photo");
+        digitalization.tagWith(photo);
+
+        // When
+        digitalization.untag(savedTag(2L, "family"));
+
+        // Then
+        assertEquals(1, digitalization.getTags().size());
+        assertTrue(digitalization.getTags().contains(photo));
+    }
+
+    @Test
+    void untagDoesNotRemoveAnotherTagWithoutId() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        Tag photo = Tag.create("photo", false);
+        digitalization.tagWith(photo);
+
+        // When
+        digitalization.untag(Tag.create("photo", false));
+
+        // Then
+        assertEquals(1, digitalization.getTags().size());
+        assertTrue(digitalization.getTags().contains(photo));
+    }
+
+    @Test
+    void untagRejectsANullTag() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+
+        // When / Then
+        assertThrows(NullPointerException.class, () -> digitalization.untag(null));
+    }
+
+    @Test
+    void untagKeepsTheOtherTags() {
+        // Given
+        Digitalization digitalization = piece.addDigitalization("https://example.org/a", "desc");
+        Tag photo = savedTag(1L, "photo");
+        Tag family = savedTag(2L, "family");
+        digitalization.tagWith(photo);
+        digitalization.tagWith(family);
+
+        // When
+        digitalization.untag(photo);
+
+        // Then
+        assertEquals(1, digitalization.getTags().size());
+        assertTrue(digitalization.getTags().contains(family));
+    }
+
     private Tag savedTag(Long id, String name) {
         Tag tag = Tag.create(name, false);
         tag.setId(id);
