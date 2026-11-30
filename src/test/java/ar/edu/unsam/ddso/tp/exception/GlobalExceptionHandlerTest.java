@@ -5,9 +5,14 @@ import static org.mockito.Mockito.*;
 
 import ar.edu.unsam.ddso.tp.model.exceptions.PieceNameRequiredException;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagInUseException;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -180,6 +185,50 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void aServerErrorStatusIsLoggedBeforeResponding() {
+        // Given
+        ResponseStatusException ex =
+                new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "internal detail");
+        ListAppender<ILoggingEvent> appender = attachLogAppender();
+
+        try {
+            // When
+            ResponseEntity<Map<String, String>> response = handler.handleUnexpected(ex);
+
+            // Then
+            assertError(response, HttpStatus.INTERNAL_SERVER_ERROR, "Request could not be processed");
+            assertEquals(1, appender.list.size());
+            ILoggingEvent event = appender.list.get(0);
+            assertEquals(Level.ERROR, event.getLevel());
+            assertNotNull(event.getThrowableProxy());
+            assertEquals(
+                    ResponseStatusException.class.getName(),
+                    event.getThrowableProxy().getClassName());
+        } finally {
+            detachLogAppender(appender);
+        }
+    }
+
+    @Test
+    void aClientErrorStatusIsNotLogged() {
+        // Given
+        ResponseStatusException ex =
+                new ResponseStatusException(HttpStatus.CONFLICT, "internal detail");
+        ListAppender<ILoggingEvent> appender = attachLogAppender();
+
+        try {
+            // When
+            ResponseEntity<Map<String, String>> response = handler.handleUnexpected(ex);
+
+            // Then
+            assertError(response, HttpStatus.CONFLICT, "Request could not be processed");
+            assertTrue(appender.list.isEmpty());
+        } finally {
+            detachLogAppender(appender);
+        }
+    }
+
+    @Test
     void anyOtherExceptionIsAnInternalServerErrorWithoutItsMessage() {
         // Given
         RuntimeException ex = new IllegalStateException("internal detail");
@@ -192,6 +241,19 @@ class GlobalExceptionHandlerTest {
     }
 
     // ---------- Asserts ----------
+
+    private ListAppender<ILoggingEvent> attachLogAppender() {
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        return appender;
+    }
+
+    private void detachLogAppender(ListAppender<ILoggingEvent> appender) {
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        logger.detachAppender(appender);
+    }
 
     private void assertError(
             ResponseEntity<Map<String, String>> response, HttpStatus status, String message) {

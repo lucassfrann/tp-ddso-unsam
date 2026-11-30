@@ -108,11 +108,15 @@ public class GlobalExceptionHandler {
 
     /**
      * Last resort. A Spring exception that already carries a status (ErrorResponse) keeps it, with
-     * a fixed message. Anything else is an unexpected error: 500, logged with its stack trace.
+     * a fixed message. A 5xx status is logged with the exception. Anything else is an unexpected
+     * error: 500, logged with its stack trace.
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex) {
         if (ex instanceof ErrorResponse errorResponse) {
+            if (errorResponse.getStatusCode().is5xxServerError()) {
+                LOG.error("Unexpected error", ex);
+            }
             return error(errorResponse.getStatusCode(), "Request could not be processed");
         }
         LOG.error("Unexpected error", ex);
