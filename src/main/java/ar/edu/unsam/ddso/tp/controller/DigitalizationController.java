@@ -6,6 +6,7 @@ import ar.edu.unsam.ddso.tp.dto.DigitalizationTagRequestDTO;
 import ar.edu.unsam.ddso.tp.service.DigitalizationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,5 +34,12 @@ public class DigitalizationController {
     public ResponseEntity<DigitalizationResponseDTO> tagWith(
             @PathVariable("id") Long id, @RequestBody DigitalizationTagRequestDTO request) {
         return ResponseEntity.ok(digitalizationService.tagWith(id, request));
+    }
+
+    // 200 with the updated digitalization, like tagWith, so the client sees the tag is gone.
+    @DeleteMapping("/digitalizations/{id}/tags/{tagId}")
+    public ResponseEntity<DigitalizationResponseDTO> untag(
+            @PathVariable("id") Long id, @PathVariable("tagId") Long tagId) {
+        return ResponseEntity.ok(digitalizationService.untag(id, tagId));
     }
 }

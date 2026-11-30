@@ -55,7 +55,7 @@ public class Digitalization {
     private Set<Tag> tags = new HashSet<>();
 
     /**
-     * Read-only view of the tags: they are added only through tagWith. Written by hand because
+     * Read-only view of the tags: they are added only through tagWith and removed through untag. Written by hand because
      * Lombok would expose the mutable set. Hibernate reads the field, so this does not affect it.
      */
     public Set<Tag> getTags() {
@@ -91,6 +91,16 @@ public class Digitalization {
         if (!alreadyTagged) {
             tags.add(tag);
         }
+    }
+
+    /**
+     * Removes a tag from this digitalization. Uses the same criterion as tagWith: the same object,
+     * or both with the same id. Removing a tag the digitalization does not have changes nothing (it
+     * is idempotent, like tagWith).
+     */
+    public void untag(Tag tag) {
+        Objects.requireNonNull(tag);
+        tags.removeIf(existing -> isSameTag(existing, tag));
     }
 
     private static boolean isSameTag(Tag first, Tag second) {
