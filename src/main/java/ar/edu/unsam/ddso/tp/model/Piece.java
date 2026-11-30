@@ -1,6 +1,7 @@
 package ar.edu.unsam.ddso.tp.model;
 
 import ar.edu.unsam.ddso.tp.model.exceptions.PieceNameRequiredException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,17 +26,21 @@ import lombok.Setter;
 @AllArgsConstructor
 public class Piece {
 
+    public static final int MAX_NAME_LENGTH = 255;
+    public static final int MAX_DESCRIPTION_LENGTH = 255;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = MAX_NAME_LENGTH)
     private String name;
 
     /** Date the piece was loaded into the system (not the date of the physical material). */
     @Column(nullable = false)
     private LocalDate loadDate;
 
+    @Column(length = MAX_DESCRIPTION_LENGTH)
     private String description;
 
     @OneToMany(mappedBy = "piece", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -43,10 +48,17 @@ public class Piece {
 
     /**
      * Creates a new piece. The name is required and the load date is assigned by the system (today).
+     * The name and the (optional) description are at most 255 characters each.
      */
     public static Piece create(String name, String description) {
         if (name == null || name.isBlank()) {
             throw new PieceNameRequiredException();
+        }
+        if (name.length() > MAX_NAME_LENGTH) {
+            throw new TextTooLongException("piece name", MAX_NAME_LENGTH);
+        }
+        if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
+            throw new TextTooLongException("piece description", MAX_DESCRIPTION_LENGTH);
         }
         Piece piece = new Piece();
         piece.name = name;

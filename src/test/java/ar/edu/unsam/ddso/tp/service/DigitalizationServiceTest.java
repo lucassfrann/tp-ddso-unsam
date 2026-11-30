@@ -12,6 +12,7 @@ import ar.edu.unsam.ddso.tp.model.Piece;
 import ar.edu.unsam.ddso.tp.model.Tag;
 import ar.edu.unsam.ddso.tp.model.exceptions.DigitalizationDescriptionRequiredException;
 import ar.edu.unsam.ddso.tp.model.exceptions.InvalidDigitalizationUrlException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import ar.edu.unsam.ddso.tp.repository.DigitalizationRepository;
 import ar.edu.unsam.ddso.tp.repository.PieceRepository;
 import ar.edu.unsam.ddso.tp.repository.TagRepository;
@@ -219,6 +220,19 @@ class DigitalizationServiceTest {
         assertEquals("Tag not found: null", error.getMessage());
         verify(tagRepository, never()).findById(any());
         verify(digitalizationRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsATooLongUrlAndDoesNotSaveIt() {
+        // Given
+        String url = "https://example.com/" + "a".repeat(Digitalization.MAX_URL_LENGTH);
+        DigitalizationCreateRequestDTO request = new DigitalizationCreateRequestDTO(url, "Front");
+        when(pieceRepository.findById(1L)).thenReturn(Optional.of(piece));
+
+        // When / Then
+        assertThrows(TextTooLongException.class, () -> digitalizationService.create(1L, request));
+        verify(digitalizationRepository, never()).save(any());
+        assertTrue(piece.getDigitalizations().isEmpty());
     }
 
     // ---------- Fixtures ----------

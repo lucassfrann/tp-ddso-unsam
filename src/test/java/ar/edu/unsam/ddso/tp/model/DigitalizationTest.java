@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import ar.edu.unsam.ddso.tp.model.exceptions.DigitalizationDescriptionRequiredException;
 import ar.edu.unsam.ddso.tp.model.exceptions.InvalidDigitalizationUrlException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -197,5 +198,70 @@ class DigitalizationTest {
         Tag tag = Tag.create(name, false);
         tag.setId(id);
         return tag;
+    }
+
+    // ---------- Largos ----------
+
+    @Test
+    void acceptsAUrlOfExactlyTheMaximumLength() {
+        // Given
+        String url = urlOfLength(Digitalization.MAX_URL_LENGTH);
+
+        // When
+        Digitalization digitalization = Digitalization.create(piece, url, "Front scan");
+
+        // Then
+        assertEquals(2048, digitalization.getUrl().length());
+    }
+
+    @Test
+    void rejectsAUrlLongerThanTheMaximum() {
+        // Given
+        String url = urlOfLength(Digitalization.MAX_URL_LENGTH + 1);
+
+        // When
+        TextTooLongException error =
+                assertThrows(
+                        TextTooLongException.class,
+                        () -> Digitalization.create(piece, url, "Front scan"));
+
+        // Then
+        assertEquals("The digitalization URL must be at most 2048 characters", error.getMessage());
+    }
+
+    @Test
+    void surroundingSpacesDoNotCountForTheUrlLength() {
+        // Given
+        String url = "   " + urlOfLength(Digitalization.MAX_URL_LENGTH) + "   ";
+
+        // When
+        Digitalization digitalization = Digitalization.create(piece, url, "Front scan");
+
+        // Then
+        assertEquals(2048, digitalization.getUrl().length());
+    }
+
+    @Test
+    void acceptsADescriptionOfExactlyTheMaximumLength() {
+        // When
+        Digitalization digitalization =
+                Digitalization.create(piece, "https://archive.org/scan-1.png", "a".repeat(255));
+
+        // Then
+        assertEquals(255, digitalization.getDescription().length());
+    }
+
+    @Test
+    void rejectsADescriptionLongerThanTheMaximum() {
+        assertThrows(
+                TextTooLongException.class,
+                () ->
+                        Digitalization.create(
+                                piece, "https://archive.org/scan-1.png", "a".repeat(256)));
+    }
+
+    private static String urlOfLength(int length) {
+        String prefix = "https://example.com/";
+        return prefix + "a".repeat(length - prefix.length());
     }
 }

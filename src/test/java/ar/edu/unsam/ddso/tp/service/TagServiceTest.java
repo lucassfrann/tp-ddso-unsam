@@ -10,6 +10,7 @@ import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.Tag;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagInUseException;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagNameAlreadyExistsException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import ar.edu.unsam.ddso.tp.repository.TagRepository;
 import java.util.List;
 import java.util.Optional;
@@ -157,6 +158,30 @@ class TagServiceTest {
         assertEquals(
                 List.of(new TagResponseDTO(1L, "photo"), new TagResponseDTO(2L, "letter")),
                 response);
+    }
+
+    @Test
+    void rejectsATooLongNameOnCreateAndDoesNotSaveIt() {
+        // Given
+        TagCreateRequestDTO request = new TagCreateRequestDTO("a".repeat(256));
+
+        // When / Then
+        assertThrows(TextTooLongException.class, () -> tagService.create(request));
+        verify(tagRepository, never()).save(any());
+    }
+
+    @Test
+    void rejectsATooLongNameOnRenameAndDoesNotSaveIt() {
+        // Given
+        Tag tag = existingTag(1L, "photo");
+        when(tagRepository.findById(1L)).thenReturn(Optional.of(tag));
+
+        // When / Then
+        assertThrows(
+                TextTooLongException.class,
+                () -> tagService.rename(1L, new TagUpdateRequestDTO("a".repeat(256))));
+        verify(tagRepository, never()).save(any());
+        assertEquals("photo", tag.getName());
     }
 
     private Tag existingTag(Long id, String name) {
