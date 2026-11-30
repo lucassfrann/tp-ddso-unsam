@@ -149,7 +149,43 @@ sequenceDiagram
 
 «Ver más» es un `callback_query` con la búsqueda y la página siguiente en el propio botón (`more|b|1|familia`): el handler repite la búsqueda con esa página, sin guardar nada por chat. `/tag foto, familia` sigue el mismo camino pero filtra por tags.
 
-## 5. Borrar un tag que está en uso
+## 5. Detalle de una pieza desde el bot (`/ver`)
+
+El consultante toca `/ver_12` en los resultados de una búsqueda (o escribe `/ver 12`). El bot usa **el mismo** `PieceService` que `GET /pieces/{id}`. El long polling es igual que en el §4.
+
+```mermaid
+sequenceDiagram
+    actor Co as Consultante
+    participant TG as Telegram (Vista prestada)
+    participant PO as TelegramPoller [Presentación]
+    participant H as TelegramSearchHandler [Presentación]
+    participant S as PieceService [Service]
+    participant PR as PieceRepository [Fuente de datos]
+    participant P as Piece [Dominio]
+
+    Co->>TG: /ver_12
+    PO->>TG: getUpdates (vía TelegramClient)
+    TG-->>PO: mensaje nuevo
+    PO->>H: handleText(chatId, "/ver_12")
+    alt el id no es un número positivo
+        H-->>PO: TelegramReply "Usá /ver seguido del número de la pieza..."
+    end
+    H->>S: findById(12)
+    S->>PR: findById(12)
+    alt la pieza no existe
+        S-->>H: ResourceNotFoundException
+        H-->>PO: TelegramReply "No existe la pieza #12."
+    end
+    PR-->>S: Piece
+    S->>P: getDigitalizations() y sus tags (dentro de la transacción)
+    S-->>H: PieceDetailResponseDTO
+    Note over H: texto plano: datos de la pieza y cada digitalización con URL y tags
+    H-->>PO: TelegramReply
+    PO->>TG: sendMessage (vía TelegramClient)
+    TG-->>Co: #12 · nombre ... Digitalizaciones (n): ...
+```
+
+## 6. Borrar un tag que está en uso
 
 `DELETE /tags/{id}`: la regla es de dominio (`assertCanBeDeleted`), la pregunta «¿está en uso?» es del Service.
 

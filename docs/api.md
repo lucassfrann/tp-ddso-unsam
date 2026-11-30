@@ -6,6 +6,7 @@ Errores: **400** invariante de dominio, **404** recurso no encontrado, **409** t
 | Método | Ruta | Qué hace |
 |---|---|---|
 | `POST` | `/pieces` | Alta de una pieza. Fecha de carga la asigna el sistema. Nombre obligatorio. |
+| `GET` | `/pieces/{id}` | Detalle de una pieza con sus digitalizaciones (`PieceDetailResponseDTO`: los datos de la pieza y `digitalizations`, una lista de `DigitalizationResponseDTO` ordenada por id, cada una con su URL y sus `tags` por nombre). 200. 404 si la pieza no existe. `/pieces/search` es otra ruta (la búsqueda, abajo), no un id. |
 | `POST` | `/pieces/{id}/digitalizations` | Asocia una digitalización (URL `http`/`https` válida + descripción) a la pieza. 201 con la digitalización creada (`DigitalizationResponseDTO`, `tags` vacía). 400 si la URL es inválida o falta la descripción. 404 si la pieza no existe. |
 | `GET` | `/tags` | Lista el conjunto de tags (`TagResponseDTO`), para ver de cuáles se puede elegir. 200. |
 | `POST` | `/tags` | Crea un tag. Nombre único y no vacío. 201. |
@@ -14,7 +15,7 @@ Errores: **400** invariante de dominio, **404** recurso no encontrado, **409** t
 | `POST` | `/digitalizations/{id}/tags` | Asocia un tag existente a la digitalización (`tagWith`, sin duplicar). Body: `{ "tagId": 1 }` (el id sale de `GET /tags`). 200 con la digitalización actualizada (`DigitalizationResponseDTO`, `tags` por nombre); repetir el mismo tag no lo duplica y también da 200. 404 si falta la digitalización o el tag (también si falta `tagId`). |
 | `GET` | `/pieces/search?name=&description=&from=&to=&tags=&page=&size=` | Busca **piezas** (ver detalle abajo). 200 con la lista de `PieceResponseDTO`. 400 si el rango de fechas o la página son inválidos. |
 
-El bot no es un endpoint más de esta tabla: el `TelegramSearchHandler` llama al mismo `SearchService` que `GET /pieces/search`.
+El bot no es un endpoint más de esta tabla: el `TelegramSearchHandler` llama al mismo `SearchService` que `GET /pieces/search`, y para `/ver` al mismo `PieceService` que `GET /pieces/{id}`.
 
 ## Búsqueda de piezas (`GET /pieces/search`)
 

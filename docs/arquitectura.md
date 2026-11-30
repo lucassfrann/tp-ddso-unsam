@@ -67,6 +67,7 @@ flowchart TB
     TC --> TS
     SC --> SS
     TH --> SS
+    TH --> PS
     PS --> P
     DS --> D
     DS --> T
@@ -86,7 +87,7 @@ Los controllers y el handler del bot **solo reciben y devuelven DTOs**: el Servi
 | Capa | Clases | Responsabilidad |
 |---|---|---|
 | Presentación | `PieceController`, `DigitalizationController`, `TagController`, `SearchController` | Recibir HTTP, devolver el código de estado, delegar en el Service. Sin lógica de negocio. |
-| Presentación (bot) | `TelegramPoller`, `TelegramClient`, `TelegramSearchHandler`, `TelegramReply`, `TelegramConfig` | Es la «cara» del consultante, igual que un controller. `TelegramPoller` pregunta a Telegram por mensajes nuevos (long polling), `TelegramSearchHandler` convierte el comando en un `SearchRequestDTO` y formatea la respuesta, `TelegramClient` habla con la API de Telegram. |
+| Presentación (bot) | `TelegramPoller`, `TelegramClient`, `TelegramSearchHandler`, `TelegramReply`, `TelegramConfig` | Es la «cara» del consultante, igual que un controller. `TelegramPoller` pregunta a Telegram por mensajes nuevos (long polling), `TelegramSearchHandler` convierte el comando en un `SearchRequestDTO` (o, con `/ver`, en un id de pieza) y formatea la respuesta, `TelegramClient` habla con la API de Telegram. |
 | Presentación (errores) | `GlobalExceptionHandler` | Traduce excepciones a HTTP: `DomainException` 400, `TagInUseException` y `TagNameAlreadyExistsException` 409, `ResourceNotFoundException` 404. Cuerpo `{"error": "..."}`. |
 | Service | `PieceService`, `DigitalizationService`, `TagService`, `SearchService` | Orquestar un caso de uso: buscar en el Repository, llamar a la entidad, guardar, armar el DTO. Responde 404 cuando algo no existe. |
 | Dominio | `Piece`, `Digitalization`, `Tag`, `PieceSearchCriteria` y las excepciones de `model.exceptions` | Reglas de negocio. Ver [dominio.md](dominio.md). |
@@ -109,6 +110,7 @@ Los Service dependen de la interfaz, nunca de JPA. El perfil por defecto es `loc
 - `TelegramPoller` solo existe en `local` y `prod`, y solo trabaja si está definida la variable de entorno `TELEGRAM_BOT_TOKEN`. Sin token, la app arranca igual y el bot queda apagado (loguea una vez `Telegram bot disabled`).
 - El handler no guarda estado por chat: el botón «Ver más» lleva la búsqueda entera en su `callback_data`.
 - Busca con el mismo `SearchService` que la API REST, así que ambos entran por el mismo camino.
+- `/ver 12` (o `/ver_12`, que Telegram muestra como link) muestra el detalle de una pieza con sus digitalizaciones y tags, con el mismo `PieceService` que `GET /pieces/{id}`. Cada resultado de `/buscar` y `/tag` trae su `Detalle: /ver_<id>`.
 
 ## Decisiones
 
@@ -121,6 +123,6 @@ Los Service dependen de la interfaz, nunca de JPA. El perfil por defecto es `loc
 | Tag en uso: el Service pregunta al Repository y llama `assertCanBeDeleted(inUse)` → 409; inexistente → 404 | La regla es de dominio; el «no está» es orquestación. Mismo patrón para el nombre de tag repetido. |
 | Fecha de la pieza = fecha de carga, asignada por el sistema | La consigna no aclara qué fecha usar; tomamos la de carga (acuerdo del 23/11/2026). |
 | Búsqueda con rango de fechas, *contains*, descripción en pieza y digitalizaciones, tags con AND, `DISTINCT` + paginación en la base | La consigna pide asumir muchas piezas. |
-| Long polling; `/buscar`, `/tag` y «Ver más»; token en variable de entorno | Demo local sin URL pública. El webhook solo tendría sentido con el extra de Render. |
+| Long polling; `/buscar`, `/tag`, «Ver más» y `/ver`; token en variable de entorno | Demo local sin URL pública. El webhook solo tendría sentido con el extra de Render. |
 | Sin autenticación | La consigna no pide login. |
 | Tests unitarios de Service con Mockito, sin Spring | Lo pide la consigna y es el estilo de la clase de testing. |
