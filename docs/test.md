@@ -103,6 +103,7 @@ Otros filtros: `from` y `to` (formato `AAAA-MM-DD`, sobre la fecha de carga), va
 | Nombre de tag repetido (sin distinguir mayúsculas) | `POST /tags` con `{"name":"PHOTO"}` | `409` `{"error":"A tag named 'PHOTO' already exists"}` |
 | Pieza sin nombre | `POST /pieces` con `{"name":" "}` | `400` `{"error":"The piece name is required"}` |
 | URL inválida | `POST /pieces/1/digitalizations` con `{"url":"ftp://x","description":"x"}` | `400` `{"error":"The digitalization URL must be a valid http or https URL"}` |
+| URL demasiado larga (más de 2048 caracteres) | `POST /pieces/1/digitalizations` con `{"url":"https://example.com/aaa…","description":"Long URL"}` y una URL de 2049 caracteres | `400` `{"error":"The digitalization URL must be at most 2048 characters"}` (con 2048 da `201`) |
 | Digitalización sin descripción | `POST /pieces/1/digitalizations` con `{"url":"https://example.com/b.jpg"}` | `400` `{"error":"The digitalization description is required"}` |
 | Pieza inexistente | `POST /pieces/99/digitalizations` | `404` `{"error":"Piece not found: 99"}` |
 | Tag inexistente al asignar | `POST /digitalizations/1/tags` con `{"tagId":99}` | `404` `{"error":"Tag not found: 99"}` |
