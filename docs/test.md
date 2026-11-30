@@ -160,4 +160,4 @@ done
 
 En el chat, `/buscar carta` muestra 10 piezas y el botón **Ver más**; al tocarlo llega la página 2 con la pieza restante.
 
-Para apagar el bot, cortá la app y no exportes el token.
+Para apagar el bot, cortá la app y no exportes el token. Si había un pedido de long polling en curso, apagar puede tardar hasta ~35 s.

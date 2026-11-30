@@ -16,8 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Behavior of the search, with no mocks: the real in-memory repository applies the filters. Every
  * test goes through SearchService.search and asserts on PieceResponseDTO, the same entry point the
- * Telegram handler will use. The repository assigns the ids and every piece gets today as load
- * date.
+ * Telegram handler uses. The repository assigns the ids and every piece gets today as load date.
  */
 class SearchServiceFilterTest {
 

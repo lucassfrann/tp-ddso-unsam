@@ -2,8 +2,8 @@
 
 ## Reglas para agentes de IA (leer primero)
 
-- Antes de proponer o escribir código, leé `ARCHITECTURE.md`, `Backlog.md`
-  y `docs/api.md`. Las decisiones que están ahí ya se tomaron: no las cambies.
+- Antes de proponer o escribir código, leé `docs/` (sobre todo `arquitectura.md`
+  y `api.md`). Las decisiones que están ahí ya se tomaron: no las cambies.
 - Usá solo lo visto en la cursada de DDSO. El material de la cátedra está en
   https://ezequieljsosa.github.io/ddso-unsam/ : consultalo antes de elegir un
   patrón, una estructura o un nombre.
@@ -22,8 +22,8 @@
 
 Convenciones de este proyecto (Spring Boot + H2 + JPA).
 
-Para la descripción del dominio y la arquitectura general (actores, alcance, diagramas C4), ver
-[`ARCHITECTURE.md`](ARCHITECTURE.md).
+Para la descripción del dominio y la arquitectura general (actores, alcance, diagramas), ver
+[`docs/arquitectura.md`](docs/arquitectura.md) y [`docs/dominio.md`](docs/dominio.md).
 
 ## Stack
 
@@ -136,7 +136,7 @@ Patrón para poder tener datos de prueba sin depender de la base real:
   No endurecerlo sin que lo pida el usuario.
 - **Todo el código va en inglés**: clases, campos,
   métodos, comentarios, mensajes de excepción, nombres de test. La documentación (este archivo,
-  `README.md`, `ARCHITECTURE.md`, `spec.md`/`plan.md`) se mantiene en español.
+  `README.md` y `docs/`) se mantiene en español.
 - Imports: sin wildcard imports en código de producción (sí se usa `import static ... *` en
   tests para `Mockito`/`Assertions`).
 
