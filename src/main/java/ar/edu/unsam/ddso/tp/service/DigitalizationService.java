@@ -3,6 +3,7 @@ package ar.edu.unsam.ddso.tp.service;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationCreateRequestDTO;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationResponseDTO;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationTagRequestDTO;
+import ar.edu.unsam.ddso.tp.exception.InvalidRequestException;
 import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.Digitalization;
 import ar.edu.unsam.ddso.tp.model.Piece;
@@ -49,8 +50,8 @@ public class DigitalizationService {
     }
 
     /**
-     * Catalogs a digitalization with an existing tag. A missing digitalization or tag is a 404, and
-     * so is a request without tag id. Whether the tag is already there is decided by the entity.
+     * Catalogs a digitalization with an existing tag. A missing digitalization or tag is a 404; a
+     * request without tag id is a 400. Whether the tag is already there is decided by the entity.
      */
     @Transactional
     public DigitalizationResponseDTO tagWith(
@@ -67,13 +68,32 @@ public class DigitalizationService {
         return toResponse(digitalizationRepository.save(digitalization));
     }
 
+    /**
+     * Removes a tag from a digitalization. A missing digitalization or tag is a 404. Removing a tag
+     * the digitalization does not have changes nothing: the entity decides.
+     */
+    @Transactional
+    public DigitalizationResponseDTO untag(Long digitalizationId, Long tagId) {
+        Digitalization digitalization =
+                digitalizationRepository
+                        .findById(digitalizationId)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Digitalization not found: " + digitalizationId));
+        Tag tag = findTag(tagId);
+        digitalization.untag(tag);
+        return toResponse(digitalizationRepository.save(digitalization));
+    }
+
     // ---------- Privados ----------
 
     private Tag findTag(Long tagId) {
         // findById(null) ends in a 500 (NullPointerException or InvalidDataAccessApiUsageException,
-        // depending on the profile), so a missing tag id is answered as a tag that is not found.
+        // depending on the profile), so a missing tag id is rejected before asking the repository.
+        // It is an incomplete request, not a tag that does not exist: 400, not 404.
         if (tagId == null) {
-            throw new ResourceNotFoundException("Tag not found: null");
+            throw new InvalidRequestException("tagId is required");
         }
         return tagRepository
                 .findById(tagId)
