@@ -2,6 +2,20 @@
 
 Monolito Spring Boot (Java 21, una sola base H2) organizado en las **cuatro capas de Fowler** vistas en la materia: Presentación → Service → Dominio → Fuente de datos. Cada capa depende solo de las de abajo; el Service usa el Dominio y los Repositorios. Paquete raíz: `ar.edu.unsam.ddso.tp`.
 
+Grupo Los Clauditos: Nico, Demian, Gaby y Lucas.
+
+## Actores y alcance
+
+El sistema digitaliza material físico, lo cataloga con tags administrables y permite buscar **piezas**. Digitalización, Catalogación y Disponibilización son APIs (sin pantallas); la única cara de usuario es un bot de Telegram.
+
+- **Administrador:** mantiene el conjunto de tags por la API de tags (no hay autenticación).
+- **Operador:** da de alta piezas y digitalizaciones y las cataloga por API.
+- **Consultante:** busca piezas desde Telegram (o por `GET /pieces/search`). Telegram es la Vista prestada: dibuja el chat y el handler decide qué mostrar.
+
+**Dentro del alcance:** alta de pieza (con fecha de carga) y de digitalizaciones (URL válida + descripción); tags sobre digitalizaciones, con un conjunto editable en runtime, nombre único, renombre por id y sin borrar un tag en uso (409); búsqueda de piezas resuelta en el Repository (filtros, `DISTINCT`, paginación); bot con long polling y token en variable de entorno.
+
+**Fuera del alcance:** pantallas, autenticación, repetir la solución de ISW1, Clean Architecture como estructura y los extras (Render + Postgres, OCR, batch CSV).
+
 ```mermaid
 flowchart TB
     cliente(["Cliente HTTP (curl, Postman)"])
@@ -98,9 +112,15 @@ Los Service dependen de la interfaz, nunca de JPA. El perfil por defecto es `loc
 
 ## Decisiones
 
-- **Monolito con H2** en local: lo pide la consigna.
-- **Sin autenticación**: la consigna no la pide.
-- **Sin modelo anémico**: el comportamiento está en las entidades.
-- **Tests de Service con Mockito, sin Spring.**
-
-Más contexto en [`ARCHITECTURE.md`](../ARCHITECTURE.md).
+| Decisión | Por qué |
+|---|---|
+| Monolito, H2 en local | Lo pide la consigna. Postgres + Render es extra. |
+| Cuatro capas de Fowler | Lo pide la consigna (acuerdo del grupo del 09/11/2026). Clean Architecture queda como teoría comparativa. |
+| Presentación y bot solo con DTOs; el Service traduce DTO ↔ dominio | Clase de Introducción. Controllers y handler nunca reciben ni devuelven entidades. |
+| Comportamiento en las entidades (`addDigitalization`, `tagWith`, `rename`, `assertCanBeDeleted`) | Evitar el dominio anémico. |
+| Tag en uso: el Service pregunta al Repository y llama `assertCanBeDeleted(inUse)` → 409; inexistente → 404 | La regla es de dominio; el «no está» es orquestación. Mismo patrón para el nombre de tag repetido. |
+| Fecha de la pieza = fecha de carga, asignada por el sistema | La consigna no aclara qué fecha usar; tomamos la de carga (acuerdo del 23/11/2026). |
+| Búsqueda con rango de fechas, *contains*, descripción en pieza y digitalizaciones, tags con AND, `DISTINCT` + paginación en la base | La consigna pide asumir muchas piezas. |
+| Long polling; `/buscar`, `/tag` y «Ver más»; token en variable de entorno | Demo local sin URL pública. El webhook solo tendría sentido con el extra de Render. |
+| Sin autenticación | La consigna no pide login. |
+| Tests unitarios de Service con Mockito, sin Spring | Lo pide la consigna y es el estilo de la clase de testing. |
