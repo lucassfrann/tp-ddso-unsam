@@ -8,6 +8,7 @@ Errores generales, en cualquier endpoint: **400** body ausente o mal formado (`M
 | Método | Ruta | Qué hace |
 |---|---|---|
 | `POST` | `/pieces` | Alta de una pieza. Fecha de carga la asigna el sistema. Nombre obligatorio. 201. 400 si falta el nombre o si el nombre o la descripción pasan los 255 caracteres. |
+| `GET` | `/pieces/{id}` | Detalle de una pieza con sus digitalizaciones (`PieceDetailResponseDTO`: los datos de la pieza y `digitalizations`, una lista de `DigitalizationResponseDTO` ordenada por id, cada una con su URL y sus `tags` por nombre). 200. 404 si la pieza no existe. `/pieces/search` es otra ruta (la búsqueda, abajo), no un id. |
 | `POST` | `/pieces/{id}/digitalizations` | Asocia una digitalización (URL `http`/`https` válida + descripción) a la pieza. 201 con la digitalización creada (`DigitalizationResponseDTO`, `tags` vacía). 400 si la URL es inválida o pasa los 2048 caracteres, o si falta la descripción o pasa los 255. 404 si la pieza no existe. |
 | `GET` | `/tags` | Lista el conjunto de tags (`TagResponseDTO`), para ver de cuáles se puede elegir. 200. |
 | `POST` | `/tags` | Crea un tag. Nombre único y no vacío. 201. 400 si el nombre está vacío o pasa los 255 caracteres; 409 si ya existe. |
@@ -17,7 +18,7 @@ Errores generales, en cualquier endpoint: **400** body ausente o mal formado (`M
 | `DELETE` | `/digitalizations/{id}/tags/{tagId}` | Saca un tag de la digitalización (`untag`). 200 con la digitalización actualizada (`DigitalizationResponseDTO`); sacar un tag que la digitalización no tiene no cambia nada y también da 200. 404 si falta la digitalización o el tag. |
 | `GET` | `/pieces/search?name=&description=&from=&to=&tags=&page=&size=` | Busca **piezas** (ver detalle abajo). 200 con la lista de `PieceResponseDTO`. 400 si el rango de fechas o la página son inválidos. |
 
-El bot no es un endpoint más de esta tabla: el `TelegramSearchHandler` llama al mismo `SearchService` que `GET /pieces/search`.
+El bot no es un endpoint más de esta tabla: el `TelegramSearchHandler` llama al mismo `SearchService` que `GET /pieces/search`, y para `/ver` al mismo `PieceService` que `GET /pieces/{id}`.
 
 ## Búsqueda de piezas (`GET /pieces/search`)
 

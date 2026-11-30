@@ -76,6 +76,20 @@ curl -i -X POST http://localhost:8080/digitalizations/1/tags \
 
 Repetir el mismo pedido devuelve `200` con el mismo resultado: el tag no se duplica.
 
+**1.4 bis. Ver la pieza con sus digitalizaciones.**
+
+```bash
+curl -i http://localhost:8080/pieces/1
+```
+
+`200 OK`
+
+```json
+{"id":1,"name":"Family photo","description":"Black and white","loadDate":"2026-11-28","digitalizations":[{"id":1,"pieceId":1,"url":"https://example.com/a.jpg","description":"Front side","tags":["photo"]}]}
+```
+
+Una pieza sin digitalizaciones devuelve `"digitalizations":[]`, y una que no existe (`GET /pieces/99`) da `404` `{"error":"Piece not found: 99"}`.
+
 **1.5. Buscar.**
 
 ```bash
@@ -162,7 +176,10 @@ Con el bot andando no se loguea `Telegram bot disabled`. Cargá primero los dato
 | Escribís | Esperado |
 |---|---|
 | `/start` o `/help` | Ayuda con los comandos. |
-| `/buscar family` | `Resultados (página 1):` y la pieza `#1 · Family photo`, su descripción y `Cargada: <fecha>`. |
+| `/buscar family` | `Resultados (página 1):` y la pieza `#1 · Family photo`, su descripción, `Cargada: <fecha>` y `Detalle: /ver_1`. |
+| `/ver_1` (o tocar el link en los resultados, o `/ver 1`) | `#1 · Family photo`, la descripción, `Cargada: <fecha>` y `Digitalizaciones (1):` con `1. Front side`, la URL y `Tags: photo`. |
+| `/ver 99` | `No existe la pieza #99.` |
+| `/ver abc` | `Usá /ver seguido del número de la pieza, por ejemplo /ver 12.` |
 | `/tag photo` | La misma pieza (tiene una digitalización con el tag `photo`). |
 | `/tag photo, family` | Sin resultados: la pieza tiene `photo` pero no `family`. Responde `No hay resultados.` |
 | `/buscar nada` | `No hay resultados.` |
