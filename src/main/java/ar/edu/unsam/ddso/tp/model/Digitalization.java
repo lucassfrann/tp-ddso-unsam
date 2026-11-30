@@ -55,8 +55,9 @@ public class Digitalization {
     private Set<Tag> tags = new HashSet<>();
 
     /**
-     * Read-only view of the tags: they are added only through tagWith and removed through untag. Written by hand because
-     * Lombok would expose the mutable set. Hibernate reads the field, so this does not affect it.
+     * Read-only view of the tags: they are added only through tagWith and removed through untag.
+     * Written by hand because Lombok would expose the mutable set. Hibernate reads the field, so
+     * this does not affect it.
      */
     public Set<Tag> getTags() {
         return Collections.unmodifiableSet(tags);
