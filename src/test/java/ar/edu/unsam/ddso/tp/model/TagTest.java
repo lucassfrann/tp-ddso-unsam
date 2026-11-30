@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagInUseException;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagNameAlreadyExistsException;
 import ar.edu.unsam.ddso.tp.model.exceptions.TagNameRequiredException;
+import ar.edu.unsam.ddso.tp.model.exceptions.TextTooLongException;
 import org.junit.jupiter.api.Test;
 
 class TagTest {
@@ -94,5 +95,45 @@ class TagTest {
     void normalizeNameTrimsAndTurnsNullIntoEmpty() {
         assertEquals("photo", Tag.normalizeName("  photo "));
         assertEquals("", Tag.normalizeName(null));
+    }
+
+    @Test
+    void acceptsANameOfExactlyTheMaximumLength() {
+        // When
+        Tag tag = Tag.create("a".repeat(255), false);
+
+        // Then
+        assertEquals(255, tag.getName().length());
+    }
+
+    @Test
+    void rejectsANameLongerThanTheMaximumOnCreate() {
+        // When
+        TextTooLongException error =
+                assertThrows(TextTooLongException.class, () -> Tag.create("a".repeat(256), false));
+
+        // Then
+        assertEquals("The tag name must be at most 255 characters", error.getMessage());
+    }
+
+    @Test
+    void surroundingSpacesDoNotCountForTheNameLength() {
+        // When
+        Tag tag = Tag.create("  " + "a".repeat(255) + "  ", false);
+
+        // Then
+        assertEquals(255, tag.getName().length());
+    }
+
+    @Test
+    void rejectsANameLongerThanTheMaximumOnRenameAndKeepsTheOldName() {
+        // Given
+        Tag tag = Tag.create("photo", false);
+
+        // When
+        assertThrows(TextTooLongException.class, () -> tag.rename("a".repeat(256), false));
+
+        // Then
+        assertEquals("photo", tag.getName());
     }
 }

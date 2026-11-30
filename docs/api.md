@@ -7,11 +7,11 @@ Errores generales, en cualquier endpoint: **400** body ausente o mal formado (`M
 
 | Método | Ruta | Qué hace |
 |---|---|---|
-| `POST` | `/pieces` | Alta de una pieza. Fecha de carga la asigna el sistema. Nombre obligatorio. |
-| `POST` | `/pieces/{id}/digitalizations` | Asocia una digitalización (URL `http`/`https` válida + descripción) a la pieza. 201 con la digitalización creada (`DigitalizationResponseDTO`, `tags` vacía). 400 si la URL es inválida o falta la descripción. 404 si la pieza no existe. |
+| `POST` | `/pieces` | Alta de una pieza. Fecha de carga la asigna el sistema. Nombre obligatorio. 201. 400 si falta el nombre o si el nombre o la descripción pasan los 255 caracteres. |
+| `POST` | `/pieces/{id}/digitalizations` | Asocia una digitalización (URL `http`/`https` válida + descripción) a la pieza. 201 con la digitalización creada (`DigitalizationResponseDTO`, `tags` vacía). 400 si la URL es inválida o pasa los 2048 caracteres, o si falta la descripción o pasa los 255. 404 si la pieza no existe. |
 | `GET` | `/tags` | Lista el conjunto de tags (`TagResponseDTO`), para ver de cuáles se puede elegir. 200. |
-| `POST` | `/tags` | Crea un tag. Nombre único y no vacío. 201. |
-| `PUT` | `/tags/{id}` | Renombra el tag (la asociación sigue por id). 200. 404 si no existe; 409 si el nombre ya está usado. |
+| `POST` | `/tags` | Crea un tag. Nombre único y no vacío. 201. 400 si el nombre está vacío o pasa los 255 caracteres; 409 si ya existe. |
+| `PUT` | `/tags/{id}` | Renombra el tag (la asociación sigue por id). 200. 400 si el nombre está vacío o pasa los 255 caracteres; 404 si no existe; 409 si el nombre ya está usado. |
 | `DELETE` | `/tags/{id}` | Borra el tag. 204. 404 si no existe; **409** si está en uso. |
 | `POST` | `/digitalizations/{id}/tags` | Asocia un tag existente a la digitalización (`tagWith`, sin duplicar). Body: `{ "tagId": 1 }` (el id sale de `GET /tags`). 200 con la digitalización actualizada (`DigitalizationResponseDTO`, `tags` por nombre); repetir el mismo tag no lo duplica y también da 200. 404 si falta la digitalización o el tag. 400 si falta `tagId` (`tagId is required`). |
 | `DELETE` | `/digitalizations/{id}/tags/{tagId}` | Saca un tag de la digitalización (`untag`). 200 con la digitalización actualizada (`DigitalizationResponseDTO`); sacar un tag que la digitalización no tiene no cambia nada y también da 200. 404 si falta la digitalización o el tag. |
