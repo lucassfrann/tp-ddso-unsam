@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationCreateRequestDTO;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationResponseDTO;
 import ar.edu.unsam.ddso.tp.dto.DigitalizationTagRequestDTO;
+import ar.edu.unsam.ddso.tp.exception.InvalidRequestException;
 import ar.edu.unsam.ddso.tp.exception.ResourceNotFoundException;
 import ar.edu.unsam.ddso.tp.model.Digitalization;
 import ar.edu.unsam.ddso.tp.model.Piece;
@@ -202,23 +203,24 @@ class DigitalizationServiceTest {
     }
 
     @Test
-    void aMissingTagIdIsATagNotFoundAndTheRepositoryIsNotAsked() {
+    void aMissingTagIdIsAnInvalidRequestAndTheRepositoryIsNotAsked() {
         // Given
         Digitalization digitalization = savedDigitalization(10L);
         when(digitalizationRepository.findById(10L)).thenReturn(Optional.of(digitalization));
 
         // When
-        ResourceNotFoundException error =
+        InvalidRequestException error =
                 assertThrows(
-                        ResourceNotFoundException.class,
+                        InvalidRequestException.class,
                         () ->
                                 digitalizationService.tagWith(
                                         10L, new DigitalizationTagRequestDTO(null)));
 
         // Then
-        assertEquals("Tag not found: null", error.getMessage());
-        verify(tagRepository, never()).findById(any());
+        assertEquals("tagId is required", error.getMessage());
+        verifyNoInteractions(tagRepository);
         verify(digitalizationRepository, never()).save(any());
+        assertTrue(digitalization.getTags().isEmpty());
     }
 
     // ---------- untag ----------
